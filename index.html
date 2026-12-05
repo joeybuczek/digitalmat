@@ -1746,7 +1746,7 @@
           const isSidePosition =
             textPosition === "left" ||
             textPosition === "right" ||
-            isCornerPosition;
+            alignToImageEdge;
           const isLeftSide =
             textPosition === "left" ||
             textPosition === "top-left" ||
@@ -2634,11 +2634,13 @@
           const values = currentExifDetails.map(([, value]) => value);
           if (!values.length) return;
 
-          const valueSeparator =
-            elements.textPosition.value === "top" ||
-            elements.textPosition.value === "bottom"
-              ? " • "
-              : "\n";
+          const textPosition = elements.textPosition.value;
+          const isCornerPosition = textPosition.includes("-");
+          const usesInlineDetails =
+            textPosition === "top" ||
+            textPosition === "bottom" ||
+            (isCornerPosition && !elements.alignCornerText.checked);
+          const valueSeparator = usesInlineDetails ? " • " : "\n";
           const text = values.join(valueSeparator);
           if (text.length > Number(elements.text.maxLength)) {
             elements.exifMessage.textContent =
