@@ -288,7 +288,8 @@
         margin-top: 16px;
       }
 
-      .text-style-row {
+      .text-font-style-row,
+      .text-color-spacing-row {
         margin-top: 0;
       }
 
@@ -298,6 +299,10 @@
 
       .text-spacing-field {
         margin-top: 14px;
+      }
+
+      .text-spacing-field:has(input:disabled) {
+        opacity: 0.5;
       }
 
       .preset-select {
@@ -423,6 +428,10 @@
         font-size: 11px;
         font-weight: 600;
         cursor: pointer;
+      }
+
+      .text-alignment-toggle {
+        margin-top: 0px;
       }
 
       .upscale-toggle {
@@ -954,7 +963,7 @@
 
           <div class="field-row">
             <label class="field" for="mat-width">
-              <span>Mat border</span>
+              <span>Mat minimum width</span>
               <span class="input-with-unit">
                 <input
                   id="mat-width"
@@ -978,7 +987,7 @@
 
           <label class="outline-toggle" for="bottom-weighting-enabled">
             <input id="bottom-weighting-enabled" type="checkbox" checked />
-            <span>Add bottom weighting</span>
+            <span>Add traditional bottom weighting</span>
           </label>
           <label
             class="field text-spacing-field"
@@ -998,7 +1007,7 @@
               <span>%</span>
             </span>
             <span class="text-help">
-              Adds this percentage of the mat border width to the bottom.
+              Adds this percentage of the mat minimum width to the bottom.
             </span>
           </label>
 
@@ -1155,23 +1164,16 @@
                 output.
               </span>
             </label>
-            <label class="field" for="mat-text-font">
-              <span>Font</span>
-              <select id="mat-text-font" class="preset-select">
-                <option value="avenir" selected>Avenir</option>
-                <option value="arial">Arial</option>
-                <option value="georgia">Georgia</option>
-                <option value="courier">Courier New</option>
-                <option value="verdana">Verdana</option>
-              </select>
-            </label>
-            <div class="field-row text-style-row">
-              <label class="field color-field" for="mat-text-color">
-                <span>Text color</span>
-                <span class="color-control">
-                  <input id="mat-text-color" type="color" value="#252b2a" />
-                  <span id="mat-text-color-value">#252B2A</span>
-                </span>
+            <div class="field-row text-font-style-row">
+              <label class="field" for="mat-text-font">
+                <span>Font</span>
+                <select id="mat-text-font" class="preset-select">
+                  <option value="avenir" selected>Avenir</option>
+                  <option value="arial">Arial</option>
+                  <option value="georgia">Georgia</option>
+                  <option value="courier">Courier New</option>
+                  <option value="verdana">Verdana</option>
+                </select>
               </label>
               <label class="field" for="mat-text-style">
                 <span>Text style</span>
@@ -1180,6 +1182,30 @@
                   <option value="bold">Bold</option>
                   <option value="italic">Italic</option>
                 </select>
+              </label>
+            </div>
+            <div class="field-row text-color-spacing-row">
+              <label class="field color-field" for="mat-text-color">
+                <span>Text color</span>
+                <span class="color-control">
+                  <input id="mat-text-color" type="color" value="#252b2a" />
+                  <span id="mat-text-color-value">#252B2A</span>
+                </span>
+              </label>
+              <label class="field" for="mat-text-spacing">
+                <span>Spacing around text</span>
+                <span class="input-with-unit">
+                  <input
+                    id="mat-text-spacing"
+                    type="number"
+                    min="0"
+                    max="500"
+                    step="1"
+                    value="42"
+                    required
+                  />
+                  <span>px</span>
+                </span>
               </label>
             </div>
             <label class="field" for="mat-text-position">
@@ -1194,6 +1220,14 @@
                 <option value="bottom" selected>Bottom</option>
                 <option value="bottom-right">Bottom right</option>
               </select>
+            </label>
+
+            <label
+              class="outline-toggle text-alignment-toggle"
+              for="align-corner-text"
+            >
+              <input id="align-corner-text" type="checkbox" checked />
+              <span>Align corner text with image edges</span>
             </label>
           </div>
 
@@ -1215,28 +1249,14 @@
             <p class="exif-message" id="exif-message" role="status"></p>
           </section>
 
-          <label class="field text-spacing-field" for="mat-text-spacing">
-            <span>Spacing around text</span>
-            <span class="input-with-unit">
-              <input
-                id="mat-text-spacing"
-                type="number"
-                min="0"
-                max="500"
-                step="1"
-                value="42"
-                required
-              />
-              <span>px</span>
-            </span>
-          </label>
+          <hr class="section-divider" />
 
           <label
-            class="outline-toggle text-alignment-toggle"
-            for="align-corner-text"
+            class="outline-toggle exif-auto-insert-toggle"
+            for="auto-use-exif-details"
           >
-            <input id="align-corner-text" type="checkbox" checked />
-            <span>Align corner text with image edges</span>
+            <input id="auto-use-exif-details" type="checkbox" />
+            <span>Auto-apply photo details as text when available</span>
           </label>
 
           <label
@@ -1569,11 +1589,13 @@
         const shadowDirection = shadowDirections[imageShadowDirection];
 
         if (!Number.isSafeInteger(border) || border < 0) {
-          throw new Error("Mat border must be a whole number of zero or more.");
+          throw new Error(
+            "Mat minimum width must be a whole number of zero or more.",
+          );
         }
         if (border * 2 >= width || border * 2 >= height) {
           throw new Error(
-            "The mat border must be less than half the frame width and height.",
+            "The mat minimum width must be less than half the frame width and height.",
           );
         }
         if (
@@ -2213,6 +2235,7 @@
           exifFields: document.querySelector("#exif-fields"),
           exifMessage: document.querySelector("#exif-message"),
           insertExif: document.querySelector("#insert-exif-button"),
+          autoUseExifDetails: document.querySelector("#auto-use-exif-details"),
         };
 
         const platform =
@@ -2509,6 +2532,29 @@
           }
         };
 
+        const useExifDetailsAsText = () => {
+          const values = currentExifDetails.map(([, value]) => value);
+          if (!values.length) return false;
+
+          const textPosition = elements.textPosition.value;
+          const isCornerPosition = textPosition.includes("-");
+          const usesInlineDetails =
+            textPosition === "top" ||
+            textPosition === "bottom" ||
+            (isCornerPosition && !elements.alignCornerText.checked);
+          const text = values.join(usesInlineDetails ? " • " : "\n");
+          if (text.length > Number(elements.text.maxLength)) {
+            elements.exifMessage.textContent =
+              "These details exceed the text field limit.";
+            return false;
+          }
+
+          elements.exifMessage.textContent = "";
+          elements.text.value = text;
+          elements.text.dispatchEvent(new Event("input", { bubbles: true }));
+          return true;
+        };
+
         const render = () => {
           if (!image) return;
 
@@ -2560,7 +2606,11 @@
             : Promise.resolve(null);
           exifPromise.then((result) => {
             if (request !== fileRequest || !result) return;
-            showExifDetails(result.error ? [] : result.details);
+            const details = result.error ? [] : result.details;
+            showExifDetails(details);
+            if (details.length && elements.autoUseExifDetails.checked) {
+              useExifDetailsAsText();
+            }
           });
 
           try {
@@ -2631,25 +2681,7 @@
         elements.text.addEventListener("input", render);
 
         elements.insertExif.addEventListener("click", () => {
-          const values = currentExifDetails.map(([, value]) => value);
-          if (!values.length) return;
-
-          const textPosition = elements.textPosition.value;
-          const isCornerPosition = textPosition.includes("-");
-          const usesInlineDetails =
-            textPosition === "top" ||
-            textPosition === "bottom" ||
-            (isCornerPosition && !elements.alignCornerText.checked);
-          const valueSeparator = usesInlineDetails ? " • " : "\n";
-          const text = values.join(valueSeparator);
-          if (text.length > Number(elements.text.maxLength)) {
-            elements.exifMessage.textContent =
-              "These details exceed the text field limit.";
-            return;
-          }
-
-          elements.text.value = text;
-          elements.text.dispatchEvent(new Event("input", { bubbles: true }));
+          useExifDetailsAsText();
         });
 
         elements.saveSettings.addEventListener("change", () => {

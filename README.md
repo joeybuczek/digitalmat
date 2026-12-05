@@ -20,7 +20,7 @@ Thanks for checking this out, I hope you find it useful!
 - **Drop shadows:** Add a shadow with adjustable size, color, opacity, and direction.
 - **Custom captions:** Add text in eight positions around the mat, choose from five font families, set its color and regular, bold, or italic style, and adjust spacing.
 - **Corner text alignment:** Optionally align corner captions to the image edges.
-- **JPEG photo details:** Read available EXIF details (ISO, f-stop, shutter speed, camera model, and focal length) locally and insert them as caption text.
+- **JPEG photo details:** Read available EXIF details (ISO, f-stop, shutter speed, camera model, and focal length) locally. Insert them manually or enable automatic insertion when a photo is loaded.
 - **Responsive preview:** Preview the result while editing on desktop or mobile.
 - **PNG download:** Save the finished image, with a save dialog where the browser supports it.
-- **Optional local settings:** Save and restore settings in the browser. Source images and caption text are not saved.
+- **Optional local settings:** Save and restore settings in the browser, including the automatic EXIF insertion preference. Source images and caption text are not saved.
