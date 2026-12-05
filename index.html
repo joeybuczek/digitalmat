@@ -238,6 +238,105 @@
         white-space: nowrap;
       }
 
+      .source-actions {
+        display: flex;
+        margin-top: 10px;
+      }
+
+      .source-actions[hidden] {
+        display: none;
+      }
+
+      .camera-launch-button,
+      .camera-button {
+        min-height: 36px;
+        padding: 0 12px;
+        border: 1px solid #cdd7cd;
+        border-radius: 6px;
+        color: var(--green);
+        background: #fff;
+        cursor: pointer;
+        font-size: 10px;
+        font-weight: 600;
+      }
+
+      .camera-launch-button {
+        width: 100%;
+      }
+
+      .camera-launch-button:hover,
+      .camera-button:hover:not(:disabled) {
+        border-color: #83a593;
+        background: #f4f8f2;
+      }
+
+      .camera-button-primary {
+        color: #fff;
+        border-color: var(--green);
+        background: var(--green);
+      }
+
+      .camera-button-primary:hover:not(:disabled) {
+        border-color: #355b46;
+        background: #355b46;
+      }
+
+      .camera-button:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+
+      .camera-panel {
+        margin-top: 10px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fbfcf9;
+      }
+
+      .camera-panel[hidden] {
+        display: none;
+      }
+
+      .camera-preview-frame {
+        display: grid;
+        aspect-ratio: 4 / 3;
+        place-items: center;
+        overflow: hidden;
+        border-radius: 6px;
+        background: #202522;
+      }
+
+      .camera-preview-frame video,
+      .camera-preview-frame img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      .camera-preview-frame video {
+        object-fit: cover;
+      }
+
+      .camera-status {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 10px;
+        line-height: 1.5;
+      }
+
+      .camera-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .camera-panel [hidden] {
+        display: none;
+      }
+
       .visually-hidden {
         position: absolute;
         width: 1px;
@@ -735,6 +834,10 @@
           background: var(--page-background);
         }
 
+        body:has(.camera-panel:not([hidden])) {
+          overflow: hidden;
+        }
+
         .app-shell {
           width: min(640px, calc(100% - 32px));
         }
@@ -801,6 +904,67 @@
           gap: 5px;
           padding: 0 8px;
           font-size: 8px;
+        }
+
+        .camera-panel {
+          position: fixed;
+          z-index: 10;
+          inset: 0;
+          display: flex;
+          width: 100%;
+          height: 100vh;
+          height: 100dvh;
+          flex-direction: column;
+          box-sizing: border-box;
+          margin: 0;
+          padding: max(16px, env(safe-area-inset-top)) 16px
+            max(16px, env(safe-area-inset-bottom));
+          border: 0;
+          border-radius: 0;
+          background: #121714;
+        }
+
+        .camera-preview-frame {
+          min-height: 0;
+          flex: 1 1 auto;
+          aspect-ratio: auto;
+          border-radius: 8px;
+          background: #080a09;
+        }
+
+        .camera-status {
+          min-height: 18px;
+          margin-top: 12px;
+          color: rgba(255, 255, 255, 0.82);
+          font-size: 12px;
+          text-align: center;
+        }
+
+        .camera-controls {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+          margin-top: 12px;
+        }
+
+        .camera-controls:has(#camera-retake:not([hidden])) {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .camera-button {
+          width: 100%;
+          min-height: 48px;
+          font-size: 13px;
+        }
+
+        .camera-panel.is-error .camera-preview-frame {
+          display: none;
+        }
+
+        .camera-panel.is-error .camera-status {
+          margin: auto 0 14px;
+          font-size: 14px;
+          line-height: 1.55;
         }
       }
 
@@ -891,6 +1055,88 @@
             >
             <p class="source-dimensions" id="source-dimensions"></p>
           </label>
+          <div class="source-actions" id="source-actions" hidden>
+            <button
+              class="camera-launch-button"
+              id="camera-start"
+              type="button"
+            >
+              Use camera
+            </button>
+          </div>
+          <section
+            class="camera-panel"
+            id="camera-panel"
+            aria-label="Camera capture"
+            hidden
+          >
+            <div class="camera-preview-frame">
+              <video
+                id="camera-video"
+                autoplay
+                playsinline
+                muted
+                hidden
+              ></video>
+              <img id="camera-photo" alt="Captured photo preview" hidden />
+            </div>
+            <p
+              class="camera-status"
+              id="camera-status"
+              role="status"
+              aria-live="polite"
+            ></p>
+            <div class="camera-controls">
+              <button
+                class="camera-button camera-button-primary"
+                id="camera-capture"
+                type="button"
+                hidden
+                disabled
+              >
+                Capture photo
+              </button>
+              <button
+                class="camera-button"
+                id="camera-switch"
+                type="button"
+                hidden
+              >
+                Switch camera
+              </button>
+              <button
+                class="camera-button"
+                id="camera-retake"
+                type="button"
+                hidden
+              >
+                Retake
+              </button>
+              <button
+                class="camera-button camera-button-primary"
+                id="camera-use"
+                type="button"
+                hidden
+              >
+                Use photo
+              </button>
+              <button
+                class="camera-button"
+                id="camera-retry"
+                type="button"
+                hidden
+              >
+                Try again
+              </button>
+              <button
+                class="camera-button"
+                id="camera-cancel"
+                type="button"
+              >
+                Cancel
+              </button>
+            </div>
+          </section>
           <label
             class="outline-toggle upscale-toggle"
             for="prevent-image-upscaling"
@@ -2182,8 +2428,21 @@
       function initializeApp() {
         const elements = {
           fileInput: document.querySelector("#image-file"),
+          uploadZone: document.querySelector(".upload-zone"),
           fileName: document.querySelector("#file-name"),
           sourceDimensions: document.querySelector("#source-dimensions"),
+          cameraActions: document.querySelector("#source-actions"),
+          cameraStart: document.querySelector("#camera-start"),
+          cameraPanel: document.querySelector("#camera-panel"),
+          cameraVideo: document.querySelector("#camera-video"),
+          cameraPhoto: document.querySelector("#camera-photo"),
+          cameraStatus: document.querySelector("#camera-status"),
+          cameraCapture: document.querySelector("#camera-capture"),
+          cameraSwitch: document.querySelector("#camera-switch"),
+          cameraRetake: document.querySelector("#camera-retake"),
+          cameraUse: document.querySelector("#camera-use"),
+          cameraRetry: document.querySelector("#camera-retry"),
+          cameraCancel: document.querySelector("#camera-cancel"),
           preventImageUpscaling: document.querySelector(
             "#prevent-image-upscaling",
           ),
@@ -2245,6 +2504,15 @@
         let image = null;
         let currentExifDetails = [];
         let fileRequest = 0;
+        let cameraRequest = 0;
+        let cameraStream = null;
+        let cameraDevices = [];
+        let cameraAvailability = null;
+        let cameraAvailabilityRequest = 0;
+        let selectedCameraDeviceId = "";
+        let cameraPhotoFile = null;
+        let cameraPreviewUrl = "";
+        let activeImageName = "image";
         let storageError = "";
         const settingControls = Array.from(
           document.querySelectorAll(
@@ -2584,11 +2852,234 @@
           }
         };
 
-        elements.fileInput.addEventListener("change", async () => {
-          const [file] = elements.fileInput.files;
+        const stopCameraStream = () => {
+          if (cameraStream) {
+            cameraStream.getTracks().forEach((track) => track.stop());
+            cameraStream = null;
+          }
+          elements.cameraVideo.srcObject = null;
+        };
+
+        const clearCameraPhoto = () => {
+          cameraPhotoFile = null;
+          if (cameraPreviewUrl) {
+            URL.revokeObjectURL(cameraPreviewUrl);
+            cameraPreviewUrl = "";
+          }
+          elements.cameraPhoto.removeAttribute("src");
+        };
+
+        const syncCameraStartVisibility = () => {
+          const hidden =
+            cameraAvailability === false || !elements.cameraPanel.hidden;
+          elements.cameraActions.hidden = hidden;
+          elements.cameraStart.hidden = hidden;
+        };
+
+        const closeCameraPanel = () => {
+          cameraRequest += 1;
+          stopCameraStream();
+          clearCameraPhoto();
+          elements.cameraPanel.classList.remove("is-error");
+          elements.cameraPanel.hidden = true;
+          syncCameraStartVisibility();
+          elements.cameraVideo.hidden = true;
+          elements.cameraPhoto.hidden = true;
+          elements.cameraCapture.hidden = true;
+          elements.cameraCapture.disabled = true;
+          elements.cameraSwitch.hidden = true;
+          elements.cameraSwitch.disabled = false;
+          elements.cameraRetake.hidden = true;
+          elements.cameraUse.hidden = true;
+          elements.cameraRetry.hidden = true;
+          elements.cameraStatus.textContent = "";
+        };
+
+        const showCameraError = (error) => {
+          const cameraSupported =
+            typeof navigator.mediaDevices?.getUserMedia === "function";
+          let message =
+            "The camera could not be opened. You can choose an image from your device instead.";
+
+          if (!cameraSupported) {
+            message =
+              "Camera access is unavailable in this browser or page context. Choose an image from your device instead.";
+          } else if (
+            error?.name === "NotAllowedError" ||
+            error?.name === "SecurityError"
+          ) {
+            message =
+              "Camera access was denied or blocked. Allow camera access, or choose an image from your device.";
+          } else if (
+            error?.name === "NotFoundError" ||
+            error?.name === "DevicesNotFoundError"
+          ) {
+            cameraAvailabilityRequest += 1;
+            cameraAvailability = false;
+            message =
+              "No camera was found. Choose an image from your device instead.";
+          } else if (
+            error?.name === "NotReadableError" ||
+            error?.name === "AbortError"
+          ) {
+            message =
+              "The camera could not start. Close other apps using it and try again.";
+          }
+
+          elements.cameraVideo.hidden = true;
+          elements.cameraCapture.hidden = true;
+          elements.cameraSwitch.hidden = true;
+          elements.cameraSwitch.disabled = false;
+          elements.cameraRetry.hidden = !cameraSupported;
+          elements.cameraPanel.classList.add("is-error");
+          elements.cameraStatus.textContent = message;
+          syncCameraStartVisibility();
+        };
+
+        const updateCameraAvailability = async () => {
+          const request = ++cameraAvailabilityRequest;
+          if (
+            typeof navigator.mediaDevices?.getUserMedia !== "function" ||
+            typeof navigator.mediaDevices?.enumerateDevices !== "function"
+          ) {
+            cameraAvailability = false;
+            syncCameraStartVisibility();
+            return;
+          }
+
+          try {
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            if (request !== cameraAvailabilityRequest) return;
+            cameraAvailability = devices.some(
+              (device) => device.kind === "videoinput",
+            );
+          } catch {
+            if (request !== cameraAvailabilityRequest) return;
+            cameraAvailability = null;
+          }
+          syncCameraStartVisibility();
+        };
+
+        const updateCameraDevices = async () => {
+          if (
+            typeof navigator.mediaDevices?.enumerateDevices !== "function"
+          ) {
+            cameraDevices = [];
+            elements.cameraSwitch.hidden = true;
+            elements.cameraSwitch.disabled = false;
+            elements.cameraStatus.textContent =
+              "Camera is ready. Switching cameras is unavailable here.";
+            return;
+          }
+
+          try {
+            cameraDevices = (await navigator.mediaDevices.enumerateDevices())
+              .filter((device) => device.kind === "videoinput");
+            elements.cameraSwitch.hidden = cameraDevices.length < 2;
+            elements.cameraSwitch.disabled = cameraDevices.length < 2;
+          } catch {
+            cameraDevices = [];
+            elements.cameraSwitch.hidden = true;
+            elements.cameraSwitch.disabled = false;
+            elements.cameraStatus.textContent =
+              "Camera is ready. Switching cameras is unavailable here.";
+          }
+        };
+
+        const openCamera = async (deviceId = selectedCameraDeviceId) => {
+          const request = ++cameraRequest;
+          stopCameraStream();
+          clearCameraPhoto();
+          elements.cameraPanel.classList.remove("is-error");
+          elements.cameraPhoto.hidden = true;
+          elements.cameraVideo.hidden = false;
+          elements.cameraCapture.hidden = true;
+          elements.cameraCapture.disabled = true;
+          elements.cameraSwitch.hidden = true;
+          elements.cameraSwitch.disabled = true;
+          elements.cameraRetake.hidden = true;
+          elements.cameraUse.hidden = true;
+          elements.cameraRetry.hidden = true;
+          elements.cameraStatus.textContent = "Requesting camera access…";
+
+          if (typeof navigator.mediaDevices?.getUserMedia !== "function") {
+            showCameraError();
+            return false;
+          }
+
+          try {
+            const video = deviceId
+              ? { deviceId: { exact: deviceId } }
+              : { facingMode: { ideal: "environment" } };
+            const stream = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video,
+            });
+            if (request !== cameraRequest) {
+              stream.getTracks().forEach((track) => track.stop());
+              return false;
+            }
+            cameraStream = stream;
+            cameraAvailabilityRequest += 1;
+            cameraAvailability = true;
+            syncCameraStartVisibility();
+            const track = cameraStream.getVideoTracks()[0];
+            selectedCameraDeviceId =
+              deviceId || track?.getSettings().deviceId || "";
+            elements.cameraVideo.srcObject = cameraStream;
+            await elements.cameraVideo.play();
+            if (request !== cameraRequest) return false;
+            elements.cameraCapture.hidden = false;
+            elements.cameraCapture.disabled = false;
+            elements.cameraStatus.textContent =
+              "Frame your photo, then capture.";
+            await updateCameraDevices();
+            return true;
+          } catch (error) {
+            if (request !== cameraRequest) return false;
+            stopCameraStream();
+            showCameraError(error);
+            return false;
+          }
+        };
+
+        const captureCameraPhoto = () =>
+          new Promise((resolve, reject) => {
+            const width = elements.cameraVideo.videoWidth;
+            const height = elements.cameraVideo.videoHeight;
+            if (!width || !height) {
+              reject(new Error("The camera preview is not ready yet."));
+              return;
+            }
+
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const context = canvas.getContext("2d");
+            if (!context) {
+              reject(new Error("The camera photo could not be captured."));
+              return;
+            }
+
+            context.drawImage(elements.cameraVideo, 0, 0, width, height);
+            canvas.toBlob(
+              (blob) => {
+                if (blob) {
+                  resolve(blob);
+                } else {
+                  reject(new Error("The camera photo could not be captured."));
+                }
+              },
+              "image/jpeg",
+              0.92,
+            );
+          });
+
+        const processImageFile = async (file) => {
           if (!file) return;
 
           const request = ++fileRequest;
+          activeImageName = file.name;
           elements.download.disabled = true;
           elements.status.textContent = "Loading your image…";
           elements.status.classList.remove("is-error");
@@ -2606,7 +3097,7 @@
             : Promise.resolve(null);
           exifPromise.then((result) => {
             if (request !== fileRequest || !result) return;
-            const details = result.error ? [] : result.details;
+            const details = result.error ? [] : result.details ?? [];
             showExifDetails(details);
             if (details.length && elements.autoUseExifDetails.checked) {
               useExifDetailsAsText();
@@ -2629,7 +3120,109 @@
             elements.emptyState.hidden = false;
             showError(error.message);
           }
+        };
+
+        elements.uploadZone.addEventListener("click", closeCameraPanel);
+        elements.fileInput.addEventListener("change", () => {
+          closeCameraPanel();
+          processImageFile(elements.fileInput.files[0]);
         });
+
+        elements.cameraStart.addEventListener("click", async () => {
+          elements.cameraPanel.hidden = false;
+          syncCameraStartVisibility();
+          await openCamera("");
+        });
+
+        elements.cameraCapture.addEventListener("click", async () => {
+          const request = cameraRequest;
+          elements.cameraCapture.disabled = true;
+          elements.cameraSwitch.hidden = true;
+          elements.cameraSwitch.disabled = true;
+          elements.cameraStatus.textContent = "Capturing photo…";
+          try {
+            const blob = await captureCameraPhoto();
+            if (request !== cameraRequest) return;
+            cameraPhotoFile = new File([blob], "camera-photo.jpg", {
+              type: blob.type || "image/jpeg",
+            });
+            cameraPreviewUrl = URL.createObjectURL(blob);
+            elements.cameraPhoto.src = cameraPreviewUrl;
+            elements.cameraPhoto.hidden = false;
+            elements.cameraVideo.hidden = true;
+            stopCameraStream();
+            elements.cameraCapture.hidden = true;
+            elements.cameraSwitch.hidden = true;
+            elements.cameraRetake.hidden = false;
+            elements.cameraUse.hidden = false;
+            elements.cameraStatus.textContent =
+              "Photo captured. Use it or retake it.";
+          } catch (error) {
+            if (request !== cameraRequest) return;
+            elements.cameraCapture.disabled = false;
+            elements.cameraSwitch.hidden = cameraDevices.length < 2;
+            elements.cameraSwitch.disabled = cameraDevices.length < 2;
+            elements.cameraStatus.textContent = error.message;
+          }
+        });
+
+        elements.cameraSwitch.addEventListener("click", async () => {
+          if (cameraDevices.length < 2) return;
+
+          elements.cameraSwitch.disabled = true;
+          const previousDeviceId =
+            selectedCameraDeviceId ||
+            cameraStream?.getVideoTracks()[0]?.getSettings().deviceId ||
+            "";
+          const currentIndex = cameraDevices.findIndex(
+            (device) => device.deviceId === previousDeviceId,
+          );
+          const nextIndex =
+            currentIndex < 0 ? 0 : (currentIndex + 1) % cameraDevices.length;
+          const request = cameraRequest + 1;
+          const switched = await openCamera(
+            cameraDevices[nextIndex].deviceId,
+          );
+          if (
+            !switched &&
+            request === cameraRequest &&
+            !elements.cameraPanel.hidden &&
+            previousDeviceId
+          ) {
+            const restored = await openCamera(previousDeviceId);
+            if (restored) {
+              elements.cameraStatus.textContent =
+                "Could not switch cameras. The previous camera is still active.";
+            }
+          }
+        });
+
+        elements.cameraRetake.addEventListener("click", () => {
+          openCamera();
+        });
+
+        elements.cameraUse.addEventListener("click", () => {
+          if (!cameraPhotoFile) return;
+          const file = cameraPhotoFile;
+          elements.fileInput.value = "";
+          closeCameraPanel();
+          processImageFile(file);
+        });
+
+        elements.cameraRetry.addEventListener("click", () => {
+          openCamera();
+        });
+
+        elements.cameraCancel.addEventListener("click", closeCameraPanel);
+        window.addEventListener("pagehide", () => {
+          cameraRequest += 1;
+          stopCameraStream();
+        });
+        if (typeof navigator.mediaDevices?.addEventListener === "function") {
+          navigator.mediaDevices.addEventListener("devicechange", () => {
+            updateCameraAvailability();
+          });
+        }
 
         const handleSettingChange = (event) => {
           const control = event.currentTarget;
@@ -2700,10 +3293,9 @@
           if (!image) return;
           elements.download.disabled = true;
           try {
-            const [file] = elements.fileInput.files;
             const result = await downloadCanvas(
               elements.canvas,
-              getDownloadFilename(file?.name || "image"),
+              getDownloadFilename(activeImageName),
             );
             elements.status.textContent =
               result === "saved"
@@ -2731,6 +3323,7 @@
         if (!storageError) {
           elements.status.textContent = INITIAL_STATUS;
         }
+        updateCameraAvailability();
       }
 
       initializeApp();
