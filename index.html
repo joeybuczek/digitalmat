@@ -1,0 +1,2705 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Fit an image inside a custom digital mat and download it, entirely in your browser."
+    />
+    <meta name="author" content="Joseph Buczek @ Late Night Hobbies" />
+    <title>Digital Mat</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+        color: #252b2a;
+        background: #f7f7f3;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --page-background: #f7f7f3;
+        --ink: #252b2a;
+        --muted: #737b76;
+        --line: #e5e7df;
+        --green: #245c4b;
+        --green-dark: #19493b;
+        --paper: #fff;
+        --soft: #eff2eb;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        background:
+          radial-gradient(
+            ellipse at 86% 7%,
+            rgba(216, 225, 210, 0.38),
+            transparent 28rem
+          ),
+          #f7f7f3;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      .app-shell {
+        width: min(1192px, calc(100% - 40px));
+        margin: 0 auto;
+      }
+
+      .page-header {
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(37, 43, 42, 0.09);
+      }
+
+      .wordmark {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--ink);
+        text-decoration: none;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+      }
+
+      .wordmark-icon {
+        width: 30px;
+        height: 30px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        background: var(--green);
+        border-radius: 9px;
+        font-size: 10px;
+        letter-spacing: -0.4px;
+      }
+
+      .privacy-note {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .privacy-note > span {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #5da17c;
+        box-shadow: 0 0 0 3px rgba(93, 161, 124, 0.12);
+      }
+
+      .eyebrow {
+        margin: 0 0 10px;
+        color: var(--green);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.8px;
+        text-transform: uppercase;
+      }
+
+      h2,
+      p {
+        margin-top: 0;
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(290px, 365px) minmax(0, 1fr);
+        gap: 12px;
+        align-items: start;
+        margin-top: 12px;
+      }
+
+      .preview-panel {
+        min-width: 0;
+        height: calc(100vh - 72px);
+        padding: 28px;
+        background: var(--paper);
+        border: 1px solid rgba(37, 43, 42, 0.06);
+        border-radius: 12px;
+        box-shadow: 0 10px 38px rgba(38, 49, 42, 0.045);
+      }
+
+      .settings-panel {
+        min-width: 0;
+        max-height: calc(100vh - 72px);
+        overflow-y: auto;
+        padding: 28px;
+        background: var(--paper);
+        border: 1px solid rgba(37, 43, 42, 0.06);
+        border-radius: 12px;
+        box-shadow: 0 10px 38px rgba(38, 49, 42, 0.045);
+      }
+
+      .section-heading {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        margin-bottom: 20px;
+      }
+
+      .step-number {
+        width: 25px;
+        height: 25px;
+        flex: 0 0 auto;
+        display: grid;
+        place-items: center;
+        color: var(--green);
+        background: #edf3ee;
+        border-radius: 50%;
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      .section-heading h2,
+      .preview-header h2 {
+        margin: 1px 0 4px;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: -0.2px;
+      }
+
+      .section-heading p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.5;
+      }
+
+      .upload-zone {
+        display: flex;
+        min-height: 138px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 17px;
+        border: 1px dashed #cdd7cd;
+        border-radius: 9px;
+        background: #fbfcf9;
+        cursor: pointer;
+        text-align: center;
+        transition:
+          background 150ms ease,
+          border-color 150ms ease;
+      }
+
+      .upload-zone:hover,
+      .upload-zone:focus-within {
+        border-color: #7ca28c;
+        background: #f4f8f2;
+      }
+
+      .upload-icon {
+        width: 28px;
+        height: 28px;
+        display: grid;
+        place-items: center;
+        margin-bottom: 8px;
+        color: var(--green);
+        background: #eaf1ea;
+        border-radius: 8px;
+        font-size: 18px;
+        line-height: 1;
+      }
+
+      .upload-title {
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .upload-hint {
+        max-width: 240px;
+        margin-top: 5px;
+        color: var(--muted);
+        font-size: 9px;
+        line-height: 1.5;
+      }
+
+      .upload-filename {
+        max-width: 100%;
+        margin-top: 9px;
+        overflow: hidden;
+        color: #89908b;
+        font-size: 10px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        clip-path: inset(50%);
+      }
+
+      #image-file:focus-visible + .upload-zone {
+        outline: 2px solid var(--green);
+        outline-offset: 3px;
+      }
+
+      .source-dimensions {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .source-dimensions:empty {
+        display: none;
+      }
+
+      .section-divider {
+        height: 0;
+        margin: 22px 0;
+        border: 0;
+        border-top: 1px solid var(--line);
+      }
+
+      .settings-heading {
+        margin-bottom: 18px;
+      }
+
+      .dimension-fields,
+      .field-row {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: 10px;
+        align-items: end;
+      }
+
+      .field-row {
+        grid-template-columns: 1fr 1fr;
+        margin-top: 16px;
+      }
+
+      .text-style-row {
+        margin-top: 0;
+      }
+
+      .outline-settings .field-row + .field-row {
+        margin-top: 12px;
+      }
+
+      .text-spacing-field {
+        margin-top: 14px;
+      }
+
+      .preset-select {
+        width: 100%;
+        height: 39px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        color: var(--ink);
+        background: #fff;
+        font-size: 12px;
+      }
+
+      .preset-field {
+        margin-bottom: 12px;
+      }
+
+      .preset-select:focus {
+        border-color: #83a593;
+        outline: 0;
+        box-shadow: 0 0 0 3px rgba(73, 127, 97, 0.09);
+      }
+
+      .text-options {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+        margin-top: 16px;
+      }
+
+      .text-input {
+        width: 100%;
+        min-height: 92px;
+        resize: vertical;
+        padding: 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        color: var(--ink);
+        background: #fff;
+        font:
+          12px/1.5 "Avenir Next",
+          Avenir,
+          "Segoe UI",
+          sans-serif;
+      }
+
+      .text-input:focus {
+        border-color: #83a593;
+        outline: 0;
+        box-shadow: 0 0 0 3px rgba(73, 127, 97, 0.09);
+      }
+
+      .text-help {
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 400;
+        line-height: 1.5;
+      }
+
+      .exif-details {
+        margin-top: 16px;
+        padding: 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fbfcf9;
+      }
+
+      .exif-details h3 {
+        margin: 0 0 10px;
+        color: var(--ink);
+        font-size: 11px;
+      }
+
+      .exif-details dl {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 10px 16px;
+        margin: 0;
+      }
+
+      .exif-details dl div {
+        min-width: 0;
+      }
+
+      .exif-details dt {
+        margin-bottom: 3px;
+        color: var(--muted);
+        font-size: 9px;
+      }
+
+      .exif-details dd,
+      .exif-message {
+        margin: 0;
+        color: var(--ink);
+        font-size: 10px;
+        overflow-wrap: anywhere;
+      }
+
+      .exif-insert-button {
+        min-height: 34px;
+        margin-top: 12px;
+        padding: 0 11px;
+        border: 1px solid #cdd7cd;
+        border-radius: 6px;
+        color: var(--green);
+        background: #fff;
+        cursor: pointer;
+        font-size: 10px;
+        font-weight: 600;
+      }
+
+      .exif-insert-button:hover {
+        border-color: #83a593;
+        background: #f4f8f2;
+      }
+
+      .outline-toggle {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-top: 19px;
+        color: #555e59;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .upscale-toggle {
+        margin-top: 12px;
+      }
+
+      .outline-toggle input {
+        width: 15px;
+        height: 15px;
+        margin: 0;
+        accent-color: var(--green);
+      }
+
+      .outline-settings:has(input:disabled) {
+        opacity: 0.5;
+      }
+
+      .shadow-settings:has(input:disabled) {
+        opacity: 0.5;
+      }
+
+      .field {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        color: #555e59;
+        font-size: 10px;
+        font-weight: 600;
+      }
+
+      .input-with-unit {
+        display: flex;
+        height: 39px;
+        align-items: center;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+      }
+
+      .input-with-unit:focus-within {
+        border-color: #83a593;
+        box-shadow: 0 0 0 3px rgba(73, 127, 97, 0.09);
+      }
+
+      .input-with-unit input {
+        width: 100%;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        color: var(--ink);
+        background: transparent;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .input-with-unit input::-webkit-inner-spin-button,
+      .input-with-unit input::-webkit-outer-spin-button {
+        margin: 0;
+        appearance: none;
+      }
+
+      .input-with-unit input[type="number"] {
+        appearance: textfield;
+      }
+
+      .input-with-unit > span {
+        color: #939b95;
+        font-size: 10px;
+        font-weight: 400;
+      }
+
+      .dimension-by {
+        height: 39px;
+        display: grid;
+        place-items: center;
+        color: #a0a7a1;
+        font-size: 13px;
+      }
+
+      .color-control {
+        height: 39px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 8px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        color: #626b65;
+        font-size: 10px;
+        font-weight: 500;
+      }
+
+      .color-control input {
+        width: 23px;
+        height: 23px;
+        padding: 0;
+        overflow: hidden;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .color-control input::-webkit-color-swatch-wrapper {
+        padding: 0;
+      }
+
+      .color-control input::-webkit-color-swatch {
+        border: 1px solid rgba(0, 0, 0, 0.12);
+        border-radius: 4px;
+      }
+
+      .fit-note {
+        margin: 17px 0 0;
+        padding: 11px 12px;
+        border-radius: 6px;
+        color: #68756c;
+        background: #f4f6f1;
+        font-size: 10px;
+        line-height: 1.55;
+      }
+
+      .preview-panel {
+        position: sticky;
+        top: 12px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .preview-header {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+
+      .preview-header .eyebrow {
+        margin-bottom: 5px;
+        font-size: 9px;
+      }
+
+      .preview-header h2 {
+        margin: 0;
+        font-size: 17px;
+      }
+
+      .output-size {
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .preview-stage {
+        position: relative;
+        height: auto;
+        min-height: 0;
+        flex: 1;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr);
+        place-items: center;
+        overflow: hidden;
+        padding: 30px;
+        border-radius: 8px;
+        background-color: #f1f2ee;
+        background-image: radial-gradient(#d8dcd5 0.7px, transparent 0.7px);
+        background-position: -4px -4px;
+        background-size: 14px 14px;
+      }
+
+      #preview-canvas {
+        display: block;
+        width: auto;
+        max-width: 100%;
+        height: auto;
+        max-height: 100%;
+        object-fit: contain;
+        box-shadow: 0 10px 30px rgba(40, 48, 42, 0.18);
+      }
+
+      #preview-canvas[hidden],
+      .empty-state[hidden] {
+        display: none;
+      }
+
+      .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+
+      .empty-art {
+        position: relative;
+        width: 114px;
+        height: 93px;
+        display: block;
+        margin-bottom: 18px;
+        transform: rotate(-4deg);
+      }
+
+      .empty-art-mat {
+        position: absolute;
+        inset: 3px 4px;
+        border: 1px solid #d5dad1;
+        background: #fafbf8;
+        box-shadow: 0 8px 16px rgba(55, 67, 57, 0.12);
+      }
+
+      .empty-art-image {
+        position: absolute;
+        z-index: 1;
+        inset: 22px 29px;
+        border: 1px solid #d9e3d8;
+        background: linear-gradient(
+          140deg,
+          #dce8dd 0 47%,
+          #bed3c2 48% 64%,
+          #92b3a0 65% 100%
+        );
+      }
+      .empty-state p {
+        margin: 0 0 5px;
+        color: #526057;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .empty-state > span:last-child {
+        color: #89928b;
+        font-size: 10px;
+      }
+
+      .preview-footer {
+        min-height: 48px;
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 17px;
+      }
+
+      .preview-footer p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 10px;
+        line-height: 1.5;
+      }
+
+      .preview-footer p.is-error {
+        color: #a83b37;
+      }
+
+      #download-button {
+        min-height: 39px;
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        padding: 0 15px;
+        border: 0;
+        border-radius: 6px;
+        color: #fff;
+        background: var(--green);
+        cursor: pointer;
+        font-size: 10px;
+        font-weight: 600;
+        transition:
+          background 150ms ease,
+          transform 150ms ease;
+      }
+
+      #download-button:hover:not(:disabled) {
+        transform: translateY(-1px);
+        background: var(--green-dark);
+      }
+
+      #download-button:disabled {
+        background: #aab8ad;
+        cursor: not-allowed;
+      }
+
+      .page-footer {
+        padding: 25px 0 30px;
+        color: #8a928b;
+        font-size: 10px;
+        text-align: center;
+      }
+
+      @media (min-width: 801px) {
+        #preview-canvas {
+          align-self: start;
+          justify-self: center;
+        }
+      }
+
+      @media (max-width: 800px) {
+        body {
+          background: var(--page-background);
+        }
+
+        .app-shell {
+          width: min(640px, calc(100% - 32px));
+        }
+
+        .workspace {
+          grid-template-columns: 1fr;
+          gap: 8px;
+          margin-top: 8px;
+        }
+
+        .settings-panel {
+          max-height: none;
+          overflow: visible;
+          grid-row: 2;
+          padding: 20px;
+        }
+
+        .preview-panel {
+          position: sticky;
+          z-index: 2;
+          isolation: isolate;
+          top: 0;
+          grid-row: 1;
+          height: clamp(250px, 44vh, 360px);
+          margin-bottom: 16px;
+          padding: 16px;
+        }
+
+        .preview-panel::before {
+          position: absolute;
+          z-index: -2;
+          inset: -8px calc((100vw - 100%) / -2) -16px;
+          background: var(--page-background);
+          content: "";
+        }
+
+        .preview-panel::after {
+          position: absolute;
+          z-index: -1;
+          inset: 0;
+          border-radius: inherit;
+          background: var(--paper);
+          content: "";
+        }
+
+        .preview-stage {
+          height: auto;
+          min-height: 0;
+          max-height: none;
+          padding: 16px;
+        }
+
+        .preview-header {
+          margin-bottom: 10px;
+        }
+
+        .preview-footer {
+          min-height: 0;
+          padding-top: 10px;
+        }
+
+        #download-button {
+          min-height: 28px;
+          gap: 5px;
+          padding: 0 8px;
+          font-size: 8px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .app-shell {
+          width: calc(100% - 28px);
+        }
+
+        .page-header {
+          height: 44px;
+        }
+
+        .workspace {
+          gap: 6px;
+          margin-top: 6px;
+        }
+
+        .privacy-note {
+          gap: 6px;
+          font-size: 10px;
+        }
+
+        .settings-panel {
+          padding: 14px;
+        }
+
+        .preview-panel {
+          top: 0;
+          height: clamp(230px, 44vh, 320px);
+          padding: 12px;
+        }
+
+        .preview-stage {
+          padding: 10px;
+        }
+
+        .preview-footer {
+          align-items: center;
+          gap: 8px;
+        }
+
+        #download-button {
+          min-height: 24px;
+          gap: 5px;
+          padding: 0 8px;
+          font-size: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <a class="wordmark" href="./" aria-label="Digital Mat home">
+          <span class="wordmark-icon" aria-hidden="true">DM</span>
+          <span>digital mat</span>
+        </a>
+        <span class="privacy-note"
+          ><span aria-hidden="true"></span> Your image stays on this
+          device</span
+        >
+      </header>
+
+      <section class="workspace" aria-label="Image mat editor">
+        <section class="settings-panel" aria-label="Image settings">
+          <div class="section-heading">
+            <span class="step-number">01</span>
+            <div>
+              <h2>Choose your image</h2>
+              <p>Start with a photo or illustration.</p>
+            </div>
+          </div>
+
+          <input
+            id="image-file"
+            class="visually-hidden"
+            type="file"
+            accept="image/*"
+          />
+          <label class="upload-zone" for="image-file">
+            <span class="upload-icon" aria-hidden="true">↑</span>
+            <span class="upload-title">Choose an image</span>
+            <span class="upload-hint"
+              >JPG, PNG, GIF, WebP and other browser-supported formats</span
+            >
+            <span class="upload-filename" id="file-name"
+              >No image selected</span
+            >
+            <p class="source-dimensions" id="source-dimensions"></p>
+          </label>
+          <label
+            class="outline-toggle upscale-toggle"
+            for="prevent-image-upscaling"
+          >
+            <input id="prevent-image-upscaling" type="checkbox" checked />
+            <span>Prevent image enlargement beyond original size</span>
+          </label>
+
+          <hr class="section-divider" />
+
+          <div class="section-heading settings-heading">
+            <span class="step-number">02</span>
+            <div>
+              <h2>Set your frame</h2>
+              <p>All dimensions are in pixels.</p>
+            </div>
+          </div>
+
+          <label class="field preset-field" for="size-preset">
+            <span>Common sizes</span>
+            <select id="size-preset" class="preset-select">
+              <option value="youtube-video" selected>
+                YouTube video — 1920 × 1080
+              </option>
+              <option value="youtube-thumbnail">
+                YouTube thumbnail — 1280 × 720
+              </option>
+              <option value="instagram-square">
+                Instagram square — 1080 × 1080
+              </option>
+              <option value="instagram-portrait">
+                Instagram portrait — 1080 × 1350
+              </option>
+              <option value="story-reel">Story / Reel — 1080 × 1920</option>
+              <option value="custom">Custom dimensions</option>
+            </select>
+          </label>
+
+          <div class="dimension-fields">
+            <label class="field">
+              <span>Width</span>
+              <span class="input-with-unit">
+                <input
+                  id="output-width"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value="1920"
+                  required
+                />
+                <span>px</span>
+              </span>
+            </label>
+            <span class="dimension-by" aria-hidden="true">×</span>
+            <label class="field">
+              <span>Height</span>
+              <span class="input-with-unit">
+                <input
+                  id="output-height"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value="1080"
+                  required
+                />
+                <span>px</span>
+              </span>
+            </label>
+          </div>
+
+          <div class="field-row">
+            <label class="field" for="mat-width">
+              <span>Mat border</span>
+              <span class="input-with-unit">
+                <input
+                  id="mat-width"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value="80"
+                  required
+                />
+                <span>px</span>
+              </span>
+            </label>
+            <label class="field color-field">
+              <span>Mat color</span>
+              <span class="color-control">
+                <input id="mat-color" type="color" value="#ffffff" />
+                <span id="mat-color-value">#FFFFFF</span>
+              </span>
+            </label>
+          </div>
+
+          <label class="outline-toggle" for="bottom-weighting-enabled">
+            <input id="bottom-weighting-enabled" type="checkbox" checked />
+            <span>Add bottom weighting</span>
+          </label>
+          <label
+            class="field text-spacing-field"
+            for="bottom-weighting-percent"
+          >
+            <span>Extra bottom margin</span>
+            <span class="input-with-unit">
+              <input
+                id="bottom-weighting-percent"
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                value="20"
+                required
+              />
+              <span>%</span>
+            </span>
+            <span class="text-help">
+              Adds this percentage of the mat border width to the bottom.
+            </span>
+          </label>
+
+          <label class="outline-toggle" for="image-border-enabled">
+            <input id="image-border-enabled" type="checkbox" />
+            <span>Add border around image</span>
+          </label>
+
+          <div class="outline-settings">
+            <div class="field-row">
+              <label class="field">
+                <span>Border width</span>
+                <span class="input-with-unit">
+                  <input
+                    id="image-border-width"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value="4"
+                    required
+                  />
+                  <span>px</span>
+                </span>
+              </label>
+              <label class="field">
+                <span>Border radius</span>
+                <span class="input-with-unit">
+                  <input
+                    id="image-border-radius"
+                    type="number"
+                    min="0"
+                    max="500"
+                    step="1"
+                    value="0"
+                    required
+                  />
+                  <span>px</span>
+                </span>
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field color-field">
+                <span>Border color</span>
+                <span class="color-control">
+                  <input id="image-border-color" type="color" value="#000000" />
+                  <span id="image-border-color-value">#000000</span>
+                </span>
+              </label>
+              <label class="field">
+                <span>Border style</span>
+                <select id="image-border-style" class="preset-select" disabled>
+                  <option value="solid" selected>Solid</option>
+                  <option value="double">Double</option>
+                  <option value="triple">Triple</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <label class="outline-toggle" for="image-shadow-enabled">
+            <input id="image-shadow-enabled" type="checkbox" />
+            <span>Add drop shadow</span>
+          </label>
+          <div class="shadow-settings">
+            <div class="field-row">
+              <label class="field">
+                <span>Shadow size</span>
+                <span class="input-with-unit">
+                  <input
+                    id="image-shadow-size"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value="12"
+                    disabled
+                    required
+                  />
+                  <span>px</span>
+                </span>
+              </label>
+              <label class="field">
+                <span>Shadow opacity</span>
+                <span class="input-with-unit">
+                  <input
+                    id="image-shadow-opacity"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value="25"
+                    disabled
+                    required
+                  />
+                  <span>%</span>
+                </span>
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field color-field">
+                <span>Shadow color</span>
+                <span class="color-control">
+                  <input
+                    id="image-shadow-color"
+                    type="color"
+                    value="#000000"
+                    disabled
+                  />
+                  <span id="image-shadow-color-value">#000000</span>
+                </span>
+              </label>
+              <label class="field">
+                <span>Shadow direction</span>
+                <select
+                  id="image-shadow-direction"
+                  class="preset-select"
+                  disabled
+                >
+                  <option value="top-left">Top left</option>
+                  <option value="top">Top</option>
+                  <option value="top-right">Top right</option>
+                  <option value="left">Left</option>
+                  <option value="bottom-left">Bottom left</option>
+                  <option value="bottom">Bottom</option>
+                  <option value="bottom-right" selected>Bottom right</option>
+                  <option value="right">Right</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <hr class="section-divider" />
+
+          <div class="section-heading">
+            <span class="step-number">03</span>
+            <div>
+              <h2>Add text</h2>
+              <p>Place a caption on the mat around your image.</p>
+            </div>
+          </div>
+
+          <div class="text-options">
+            <label class="field" for="mat-text">
+              <span>Text</span>
+              <textarea
+                id="mat-text"
+                class="text-input"
+                maxlength="3000"
+                placeholder="Add a caption or note…"
+                rows="3"
+              ></textarea>
+              <span class="text-help">
+                Use multiple lines if you like. Text size scales with your
+                output.
+              </span>
+            </label>
+            <label class="field" for="mat-text-font">
+              <span>Font</span>
+              <select id="mat-text-font" class="preset-select">
+                <option value="avenir" selected>Avenir</option>
+                <option value="arial">Arial</option>
+                <option value="georgia">Georgia</option>
+                <option value="courier">Courier New</option>
+                <option value="verdana">Verdana</option>
+              </select>
+            </label>
+            <div class="field-row text-style-row">
+              <label class="field color-field" for="mat-text-color">
+                <span>Text color</span>
+                <span class="color-control">
+                  <input id="mat-text-color" type="color" value="#252b2a" />
+                  <span id="mat-text-color-value">#252B2A</span>
+                </span>
+              </label>
+              <label class="field" for="mat-text-style">
+                <span>Text style</span>
+                <select id="mat-text-style" class="preset-select">
+                  <option value="regular" selected>Regular</option>
+                  <option value="bold">Bold</option>
+                  <option value="italic">Italic</option>
+                </select>
+              </label>
+            </div>
+            <label class="field" for="mat-text-position">
+              <span>Position on mat</span>
+              <select id="mat-text-position" class="preset-select">
+                <option value="top-left">Top left</option>
+                <option value="top">Top</option>
+                <option value="top-right">Top right</option>
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+                <option value="bottom-left">Bottom left</option>
+                <option value="bottom" selected>Bottom</option>
+                <option value="bottom-right">Bottom right</option>
+              </select>
+            </label>
+          </div>
+
+          <section
+            class="exif-details"
+            id="exif-details"
+            aria-label="JPEG photo details"
+            hidden
+          >
+            <h3>Photo details</h3>
+            <dl id="exif-fields"></dl>
+            <button
+              class="exif-insert-button"
+              id="insert-exif-button"
+              type="button"
+            >
+              Use details as text
+            </button>
+            <p class="exif-message" id="exif-message" role="status"></p>
+          </section>
+
+          <label class="field text-spacing-field" for="mat-text-spacing">
+            <span>Spacing around text</span>
+            <span class="input-with-unit">
+              <input
+                id="mat-text-spacing"
+                type="number"
+                min="0"
+                max="500"
+                step="1"
+                value="42"
+                required
+              />
+              <span>px</span>
+            </span>
+          </label>
+
+          <label
+            class="outline-toggle text-alignment-toggle"
+            for="align-corner-text"
+          >
+            <input id="align-corner-text" type="checkbox" checked />
+            <span>Align corner text with image edges</span>
+          </label>
+
+          <label
+            class="outline-toggle save-settings-toggle"
+            for="save-settings"
+          >
+            <input id="save-settings" type="checkbox" />
+            <span>Remember my settings on this device</span>
+          </label>
+
+          <p class="fit-note">
+            Your image is scaled proportionally to fit inside the mat. It will
+            never be stretched or cropped.
+          </p>
+        </section>
+
+        <section class="preview-panel" aria-labelledby="preview-title">
+          <div class="preview-header">
+            <div>
+              <p class="eyebrow">Preview</p>
+            </div>
+            <span class="output-size" id="output-size"></span>
+          </div>
+
+          <div class="preview-stage" id="preview-stage">
+            <div class="empty-state" id="empty-state">
+              <span class="empty-art" aria-hidden="true">
+                <span class="empty-art-image"></span>
+                <span class="empty-art-mat"></span>
+              </span>
+              <p>Your matted image will appear here</p>
+              <span>Choose an image to get started</span>
+            </div>
+            <canvas
+              id="preview-canvas"
+              aria-label="Preview of your matted image"
+              hidden
+            ></canvas>
+          </div>
+
+          <div class="preview-footer">
+            <p id="status-message" role="status" aria-live="polite">
+              Images are processed locally in your browser.
+            </p>
+            <button
+              id="download-button"
+              type="button"
+              aria-label="Download image"
+              disabled
+            >
+              <span>Download image</span>
+              <span aria-hidden="true">↓</span>
+            </button>
+          </div>
+        </section>
+      </section>
+      <footer class="page-footer">
+        Late Night Hobbies —
+        <a target="_blank" href="https://latenighthobbies.com"
+          >latenighthobbies.com</a
+        >
+      </footer>
+    </main>
+    <script>
+      function readNumericValue(value) {
+        const normalized = String(value).trim();
+        return normalized === "" ? 0 : Number(normalized);
+      }
+
+      function readPositiveInteger(value, label) {
+        const number = readNumericValue(value);
+        if (!Number.isSafeInteger(number) || number <= 0) {
+          throw new Error(`${label} must be a whole number greater than zero.`);
+        }
+        return number;
+      }
+
+      function traceRoundedRect(context, x, y, width, height, radius) {
+        const cornerRadius = Math.min(radius, width / 2, height / 2);
+        context.beginPath();
+        context.moveTo(x + cornerRadius, y);
+        context.lineTo(x + width - cornerRadius, y);
+        context.quadraticCurveTo(x + width, y, x + width, y + cornerRadius);
+        context.lineTo(x + width, y + height - cornerRadius);
+        context.quadraticCurveTo(
+          x + width,
+          y + height,
+          x + width - cornerRadius,
+          y + height,
+        );
+        context.lineTo(x + cornerRadius, y + height);
+        context.quadraticCurveTo(x, y + height, x, y + height - cornerRadius);
+        context.lineTo(x, y + cornerRadius);
+        context.quadraticCurveTo(x, y, x + cornerRadius, y);
+        context.closePath();
+      }
+
+      const TEXT_FONT_FAMILIES = {
+        avenir: '"Avenir Next", Avenir, "Segoe UI", sans-serif',
+        arial: 'Arial, "Helvetica Neue", sans-serif',
+        georgia: 'Georgia, "Times New Roman", serif',
+        courier: '"Courier New", Courier, monospace',
+        verdana: "Verdana, Geneva, sans-serif",
+      };
+
+      function parseJpegExif(buffer) {
+        const bytes = new DataView(buffer);
+        const boundsCheck = (offset, length) => {
+          if (offset < 0 || length < 0 || offset + length > bytes.byteLength) {
+            throw new Error("EXIF data is truncated.");
+          }
+        };
+
+        if (bytes.byteLength < 2 || bytes.getUint16(0) !== 0xffd8) {
+          throw new Error("This is not a valid JPEG file.");
+        }
+
+        let segmentOffset = 2;
+        let tiffOffset = -1;
+        let tiffEndOffset = -1;
+
+        while (segmentOffset < bytes.byteLength) {
+          boundsCheck(segmentOffset, 2);
+          if (bytes.getUint8(segmentOffset) !== 0xff) {
+            throw new Error("JPEG segment marker is invalid.");
+          }
+
+          while (
+            segmentOffset < bytes.byteLength &&
+            bytes.getUint8(segmentOffset) === 0xff
+          ) {
+            segmentOffset += 1;
+          }
+          boundsCheck(segmentOffset, 1);
+          const marker = bytes.getUint8(segmentOffset);
+          segmentOffset += 1;
+
+          if (marker === 0xd9 || marker === 0xda) break;
+          if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) continue;
+
+          boundsCheck(segmentOffset, 2);
+          const segmentLength = bytes.getUint16(segmentOffset);
+          if (segmentLength < 2) {
+            throw new Error("JPEG segment length is invalid.");
+          }
+          boundsCheck(segmentOffset, segmentLength);
+
+          const payloadOffset = segmentOffset + 2;
+          const payloadLength = segmentLength - 2;
+          if (
+            marker === 0xe1 &&
+            payloadLength >= 6 &&
+            bytes.getUint32(payloadOffset) === 0x45786966 &&
+            bytes.getUint16(payloadOffset + 4) === 0
+          ) {
+            tiffOffset = payloadOffset + 6;
+            tiffEndOffset = payloadOffset + payloadLength;
+            break;
+          }
+          segmentOffset += segmentLength;
+        }
+
+        if (tiffOffset < 0) return null;
+
+        const tiffBoundsCheck = (offset, length) => {
+          boundsCheck(offset, length);
+          if (offset < tiffOffset || length > tiffEndOffset - offset) {
+            throw new Error("EXIF data points outside its JPEG segment.");
+          }
+        };
+        tiffBoundsCheck(tiffOffset, 8);
+        const byteOrder = bytes.getUint16(tiffOffset);
+        if (byteOrder !== 0x4949 && byteOrder !== 0x4d4d) {
+          throw new Error("EXIF byte order is invalid.");
+        }
+        const littleEndian = byteOrder === 0x4949;
+        const readUint16 = (offset) => {
+          tiffBoundsCheck(offset, 2);
+          return bytes.getUint16(offset, littleEndian);
+        };
+        const readUint32 = (offset) => {
+          tiffBoundsCheck(offset, 4);
+          return bytes.getUint32(offset, littleEndian);
+        };
+        if (readUint16(tiffOffset + 2) !== 42) {
+          throw new Error("EXIF TIFF header is invalid.");
+        }
+
+        const readIfd = (relativeOffset) => {
+          if (relativeOffset < 8) {
+            throw new Error("EXIF directory offset is invalid.");
+          }
+          const ifdOffset = tiffOffset + relativeOffset;
+          const entryCount = readUint16(ifdOffset);
+          tiffBoundsCheck(ifdOffset + 2, entryCount * 12 + 4);
+          const entries = new Map();
+
+          for (let index = 0; index < entryCount; index += 1) {
+            const entryOffset = ifdOffset + 2 + index * 12;
+            entries.set(readUint16(entryOffset), {
+              type: readUint16(entryOffset + 2),
+              count: readUint32(entryOffset + 4),
+              valueOffset: entryOffset + 8,
+            });
+          }
+          return entries;
+        };
+
+        const typeSizes = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1 };
+        const entryDataOffset = (entry) => {
+          const typeSize = typeSizes[entry.type];
+          if (!typeSize || !entry.count) return null;
+          const dataLength = typeSize * entry.count;
+          if (!Number.isSafeInteger(dataLength)) return null;
+          const offset =
+            dataLength <= 4
+              ? entry.valueOffset
+              : tiffOffset + readUint32(entry.valueOffset);
+          tiffBoundsCheck(offset, dataLength);
+          return offset;
+        };
+        const readAscii = (entry) => {
+          if (entry?.type !== 2) return "";
+          const offset = entryDataOffset(entry);
+          if (offset === null) return "";
+          let value = "";
+          for (let index = 0; index < entry.count; index += 1) {
+            const character = bytes.getUint8(offset + index);
+            if (character === 0) break;
+            value += String.fromCharCode(character);
+          }
+          return value.trim();
+        };
+        const readNumber = (entry) => {
+          if (!entry || ![3, 4].includes(entry.type)) return null;
+          const offset = entryDataOffset(entry);
+          if (offset === null) return null;
+          return entry.type === 3 ? readUint16(offset) : readUint32(offset);
+        };
+        const readRational = (entry) => {
+          if (entry?.type !== 5) return null;
+          const offset = entryDataOffset(entry);
+          if (offset === null) return null;
+          const numerator = readUint32(offset);
+          const denominator = readUint32(offset + 4);
+          if (!denominator) return null;
+          return { numerator, denominator, value: numerator / denominator };
+        };
+        const rootIfd = readIfd(readUint32(tiffOffset + 4));
+        const exifPointer = readNumber(rootIfd.get(0x8769));
+        const exifIfd = exifPointer ? readIfd(exifPointer) : new Map();
+        const isoEntry =
+          exifIfd.get(0x8827) ?? exifIfd.get(0x8832) ?? exifIfd.get(0x8833);
+        const iso = readNumber(isoEntry);
+        const fNumber = readRational(exifIfd.get(0x829d));
+        const exposure = readRational(exifIfd.get(0x829a));
+        const focalLength = readRational(exifIfd.get(0x920a));
+        const model = readAscii(rootIfd.get(0x0110));
+        const details = [];
+
+        if (iso !== null && iso > 0) details.push(["ISO", `ISO ${iso}`]);
+        if (fNumber?.value > 0) {
+          details.push(["F-stop", `f/${Number(fNumber.value.toFixed(2))}`]);
+        }
+        if (exposure?.value > 0) {
+          const shutter =
+            exposure.numerator === 1
+              ? `1/${exposure.denominator}`
+              : Number(exposure.value.toFixed(3));
+          details.push(["Shutter speed", `${shutter}`]);
+        }
+        if (model) details.push(["Camera model", model]);
+        if (focalLength?.value > 0) {
+          details.push([
+            "Focal length",
+            `${Number(focalLength.value.toFixed(2))} mm`,
+          ]);
+        }
+
+        return details;
+      }
+
+      function renderMattedImage(image, settings) {
+        const width = readPositiveInteger(settings.width, "Output width");
+        const height = readPositiveInteger(settings.height, "Output height");
+        const border = readNumericValue(settings.border);
+        const text = settings.text.trim();
+        const preventImageUpscaling = settings.preventImageUpscaling;
+        const textPosition = settings.textPosition;
+        const fontFamily = TEXT_FONT_FAMILIES[settings.textFont];
+        const textStyle = settings.textStyle;
+        const textFontVariant =
+          textStyle === "bold"
+            ? "bold"
+            : textStyle === "italic"
+              ? "italic"
+              : "";
+        const textFontDeclaration = (fontSize) =>
+          `${textFontVariant ? `${textFontVariant} ` : ""}${fontSize}px ${fontFamily}`;
+        const alignCornerText = settings.alignCornerText;
+        const textSpacing = readNumericValue(settings.textSpacing);
+        const bottomWeightingEnabled = settings.bottomWeightingEnabled;
+        const bottomWeightingPercent = readNumericValue(
+          settings.bottomWeightingPercent,
+        );
+        let extraBottomMargin = 0;
+        const imageBorderWidth = settings.imageBorderEnabled
+          ? readNumericValue(settings.imageBorderWidth)
+          : 0;
+        const imageBorderRadius = settings.imageBorderEnabled
+          ? readNumericValue(settings.imageBorderRadius)
+          : 0;
+        const imageBorderStyle = settings.imageBorderStyle;
+        const imageShadowEnabled = settings.imageShadowEnabled;
+        const imageShadowSize = readNumericValue(settings.imageShadowSize);
+        const imageShadowOpacity = readNumericValue(
+          settings.imageShadowOpacity,
+        );
+        const imageShadowDirection = settings.imageShadowDirection;
+        const shadowDirections = {
+          "top-left": [-Math.SQRT1_2, -Math.SQRT1_2],
+          top: [0, -1],
+          "top-right": [Math.SQRT1_2, -Math.SQRT1_2],
+          left: [-1, 0],
+          "bottom-left": [-Math.SQRT1_2, Math.SQRT1_2],
+          bottom: [0, 1],
+          "bottom-right": [Math.SQRT1_2, Math.SQRT1_2],
+          right: [1, 0],
+        };
+        const shadowDirection = shadowDirections[imageShadowDirection];
+
+        if (!Number.isSafeInteger(border) || border < 0) {
+          throw new Error("Mat border must be a whole number of zero or more.");
+        }
+        if (border * 2 >= width || border * 2 >= height) {
+          throw new Error(
+            "The mat border must be less than half the frame width and height.",
+          );
+        }
+        if (
+          bottomWeightingEnabled &&
+          (!Number.isSafeInteger(bottomWeightingPercent) ||
+            bottomWeightingPercent < 0 ||
+            bottomWeightingPercent > 100)
+        ) {
+          throw new Error(
+            "Extra bottom margin must be a whole percentage from 0 to 100.",
+          );
+        }
+        extraBottomMargin = bottomWeightingEnabled
+          ? (border * bottomWeightingPercent) / 100
+          : 0;
+        if (
+          settings.imageBorderEnabled &&
+          (!Number.isSafeInteger(imageBorderWidth) || imageBorderWidth < 0)
+        ) {
+          throw new Error(
+            "Image border width must be a whole number of zero or more.",
+          );
+        }
+        if (
+          settings.imageBorderEnabled &&
+          (!Number.isSafeInteger(imageBorderRadius) ||
+            imageBorderRadius < 0 ||
+            imageBorderRadius > 500)
+        ) {
+          throw new Error(
+            "Image border radius must be a whole number from 0 to 500.",
+          );
+        }
+        if (
+          settings.imageBorderEnabled &&
+          !["solid", "double", "triple"].includes(imageBorderStyle)
+        ) {
+          throw new Error("Choose a supported image border style.");
+        }
+        if (
+          imageShadowEnabled &&
+          (!Number.isSafeInteger(imageShadowSize) ||
+            imageShadowSize < 0 ||
+            imageShadowSize > 100)
+        ) {
+          throw new Error("Shadow size must be a whole number from 0 to 100.");
+        }
+        if (
+          imageShadowEnabled &&
+          (!Number.isSafeInteger(imageShadowOpacity) ||
+            imageShadowOpacity < 0 ||
+            imageShadowOpacity > 100)
+        ) {
+          throw new Error(
+            "Shadow opacity must be a whole percentage from 0 to 100.",
+          );
+        }
+        if (imageShadowEnabled && !shadowDirection) {
+          throw new Error("Choose a supported shadow direction.");
+        }
+        if ((border + imageBorderWidth) * 2 >= width) {
+          throw new Error(
+            "The mat and image border must leave room for the image.",
+          );
+        }
+        if (border * 2 + extraBottomMargin + imageBorderWidth * 2 >= height) {
+          throw new Error(
+            "The mat and bottom weighting must leave room for the image.",
+          );
+        }
+        if (
+          !Number.isSafeInteger(textSpacing) ||
+          textSpacing < 0 ||
+          textSpacing > 500
+        ) {
+          throw new Error("Text spacing must be a whole number from 0 to 500.");
+        }
+        if (!fontFamily) {
+          throw new Error("Choose a supported text font.");
+        }
+        if (!["regular", "bold", "italic"].includes(textStyle)) {
+          throw new Error("Choose a supported text style.");
+        }
+        if (!image?.naturalWidth || !image?.naturalHeight) {
+          throw new Error("Choose an image before rendering the preview.");
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+
+        const context = canvas.getContext("2d");
+        if (!context) {
+          throw new Error("Your browser could not create an image preview.");
+        }
+        const shadowOffsetX = shadowDirection
+          ? shadowDirection[0] * imageShadowSize
+          : 0;
+        const shadowOffsetY = shadowDirection
+          ? shadowDirection[1] * imageShadowSize
+          : 0;
+        const shadowActive =
+          imageShadowEnabled && imageShadowSize > 0 && imageShadowOpacity > 0;
+        const shadowExtent = shadowActive ? imageShadowSize * 2 : 0;
+        const shadowPadding = {
+          left: shadowExtent + Math.max(0, -shadowOffsetX),
+          right: shadowExtent + Math.max(0, shadowOffsetX),
+          top: shadowExtent + Math.max(0, -shadowOffsetY),
+          bottom: shadowExtent + Math.max(0, shadowOffsetY),
+        };
+        const imageLayer = shadowActive
+          ? document.createElement("canvas")
+          : null;
+        if (imageLayer) {
+          imageLayer.width = width;
+          imageLayer.height = height;
+        }
+        const imageContext = imageLayer ? imageLayer.getContext("2d") : context;
+        if (!imageContext) {
+          throw new Error("Your browser could not create the shadow preview.");
+        }
+
+        const fontScale = Math.min(width, height) / 1080;
+        const fontSize = Math.min(48, Math.max(14, 24 * fontScale));
+        const lineHeight = fontSize * 1.35;
+        const outerPadding = textSpacing;
+        const textGap = textSpacing;
+        const centerX = width / 2;
+        const centerY = (height - extraBottomMargin) / 2;
+        const imageArea = {
+          left: border,
+          top: border,
+          right: width - border,
+          bottom: height - border - extraBottomMargin,
+        };
+        imageArea.left += shadowPadding.left;
+        imageArea.right -= shadowPadding.right;
+        imageArea.top += shadowPadding.top;
+        imageArea.bottom -= shadowPadding.bottom;
+        const constrainCenteredAxis = (axis, minimum, maximum) => {
+          const center = axis === "x" ? centerX : centerY;
+          const lowerBound = axis === "x" ? imageArea.left : imageArea.top;
+          const upperBound = axis === "x" ? imageArea.right : imageArea.bottom;
+          const halfExtent = Math.min(
+            center - Math.max(lowerBound, minimum),
+            Math.min(upperBound, maximum) - center,
+          );
+          if (axis === "x") {
+            imageArea.left = center - halfExtent;
+            imageArea.right = center + halfExtent;
+          } else {
+            imageArea.top = center - halfExtent;
+            imageArea.bottom = center + halfExtent;
+          }
+        };
+        let textLayout = null;
+
+        if (text) {
+          context.font = textFontDeclaration(fontSize);
+          context.fillStyle = settings.textColor;
+          context.textBaseline = "top";
+
+          const verticalPosition = textPosition.startsWith("top")
+            ? "top"
+            : textPosition.startsWith("bottom")
+              ? "bottom"
+              : "middle";
+          const isCornerPosition = textPosition.includes("-");
+          const alignToImageEdge = alignCornerText && isCornerPosition;
+          const isSidePosition =
+            textPosition === "left" ||
+            textPosition === "right" ||
+            isCornerPosition;
+          const isLeftSide =
+            textPosition === "left" ||
+            textPosition === "top-left" ||
+            textPosition === "bottom-left";
+          const isRightSide =
+            textPosition === "right" ||
+            textPosition === "top-right" ||
+            textPosition === "bottom-right";
+          const availableWidth = width - outerPadding * 2;
+          const minImageSpace = Math.max(24, fontSize * 2);
+          const maxTextWidth = isSidePosition
+            ? Math.min(
+                availableWidth,
+                width * 0.35,
+                availableWidth - textGap - minImageSpace,
+              )
+            : availableWidth;
+
+          if (maxTextWidth < fontSize) {
+            throw new Error(
+              "There is not enough room for text beside the image.",
+            );
+          }
+
+          const lines = wrapCanvasText(context, text, maxTextWidth);
+          const textWidth = Math.max(
+            ...lines.map((line) => context.measureText(line).width),
+          );
+          const textHeight = lines.length * lineHeight;
+
+          if (
+            textHeight >
+            height -
+              outerPadding * 2 -
+              border * 2 -
+              extraBottomMargin -
+              textGap -
+              minImageSpace
+          ) {
+            throw new Error(
+              "This text needs more room. Shorten it or choose a larger output size.",
+            );
+          }
+
+          textLayout = {
+            lines,
+            width: textWidth,
+            height: textHeight,
+            fontSize,
+            lineHeight,
+            padding: outerPadding,
+            fontFamily,
+            textFontVariant,
+            textColor: settings.textColor,
+            position: textPosition,
+            verticalPosition,
+            alignToImageEdge,
+          };
+
+          if (isSidePosition) {
+            const imageBorderPadding = imageBorderWidth;
+            const minimumImageX = isLeftSide
+              ? outerPadding + textWidth + textGap + imageBorderPadding
+              : border;
+            const maximumImageX = isRightSide
+              ? width - outerPadding - textWidth - textGap - imageBorderPadding
+              : width - border;
+            constrainCenteredAxis("x", minimumImageX, maximumImageX);
+
+            if (isCornerPosition) {
+              constrainCenteredAxis(
+                "y",
+                outerPadding + imageBorderPadding,
+                height - outerPadding - imageBorderPadding,
+              );
+            }
+          } else if (verticalPosition === "top") {
+            constrainCenteredAxis(
+              "y",
+              outerPadding + textHeight + textGap + imageBorderWidth,
+              height - border,
+            );
+          } else {
+            constrainCenteredAxis(
+              "y",
+              border,
+              height - outerPadding - textHeight - textGap - imageBorderWidth,
+            );
+          }
+        }
+
+        const availableImageWidth =
+          imageArea.right - imageArea.left - imageBorderWidth * 2;
+        const availableImageHeight =
+          imageArea.bottom - imageArea.top - imageBorderWidth * 2;
+        if (availableImageWidth <= 0 || availableImageHeight <= 0) {
+          throw new Error(
+            "The mat and text leave no room for the image. Reduce the mat or text.",
+          );
+        }
+
+        const imageScale = Math.min(
+          availableImageWidth / image.naturalWidth,
+          availableImageHeight / image.naturalHeight,
+          preventImageUpscaling ? 1 : Number.POSITIVE_INFINITY,
+        );
+        const imageWidth = image.naturalWidth * imageScale;
+        const imageHeight = image.naturalHeight * imageScale;
+        const imageX = (imageArea.left + imageArea.right - imageWidth) / 2;
+        const imageY = (imageArea.top + imageArea.bottom - imageHeight) / 2;
+
+        context.fillStyle = settings.color;
+        context.fillRect(0, 0, width, height);
+        if (imageBorderWidth > 0) {
+          imageContext.fillStyle = settings.imageBorderColor;
+          const outerX = imageX - imageBorderWidth;
+          const outerY = imageY - imageBorderWidth;
+          const outerWidth = imageWidth + imageBorderWidth * 2;
+          const outerHeight = imageHeight + imageBorderWidth * 2;
+          if (imageBorderStyle === "solid") {
+            if (imageBorderRadius > 0) {
+              traceRoundedRect(
+                imageContext,
+                outerX,
+                outerY,
+                outerWidth,
+                outerHeight,
+                imageBorderRadius + imageBorderWidth,
+              );
+              imageContext.fill();
+            } else {
+              imageContext.fillRect(outerX, outerY, outerWidth, outerHeight);
+            }
+          } else {
+            imageContext.strokeStyle = settings.imageBorderColor;
+            const lineCount = imageBorderStyle === "double" ? 2 : 3;
+            const lineWidth = imageBorderWidth / (lineCount * 2 - 1);
+            imageContext.lineWidth = lineWidth;
+            for (let line = 0; line < lineCount; line += 1) {
+              const offset = lineWidth / 2 + line * lineWidth * 2;
+              const lineX = imageX - offset;
+              const lineY = imageY - offset;
+              const lineWidthWithOffset = imageWidth + offset * 2;
+              const lineHeightWithOffset = imageHeight + offset * 2;
+              if (imageBorderRadius === 0) {
+                imageContext.beginPath();
+                imageContext.rect(
+                  lineX,
+                  lineY,
+                  lineWidthWithOffset,
+                  lineHeightWithOffset,
+                );
+              } else {
+                traceRoundedRect(
+                  imageContext,
+                  lineX,
+                  lineY,
+                  lineWidthWithOffset,
+                  lineHeightWithOffset,
+                  imageBorderRadius + offset,
+                );
+              }
+              imageContext.stroke();
+            }
+          }
+        }
+        if (imageBorderRadius > 0) {
+          imageContext.save();
+          traceRoundedRect(
+            imageContext,
+            imageX,
+            imageY,
+            imageWidth,
+            imageHeight,
+            imageBorderRadius,
+          );
+          imageContext.clip();
+          imageContext.drawImage(
+            image,
+            imageX,
+            imageY,
+            imageWidth,
+            imageHeight,
+          );
+          imageContext.restore();
+        } else {
+          imageContext.drawImage(
+            image,
+            imageX,
+            imageY,
+            imageWidth,
+            imageHeight,
+          );
+        }
+
+        if (imageLayer) {
+          const color = settings.imageShadowColor;
+          const red = Number.parseInt(color.slice(1, 3), 16);
+          const green = Number.parseInt(color.slice(3, 5), 16);
+          const blue = Number.parseInt(color.slice(5, 7), 16);
+          context.save();
+          context.shadowColor = `rgba(${red}, ${green}, ${blue}, ${imageShadowOpacity / 100})`;
+          context.shadowBlur = imageShadowSize;
+          context.shadowOffsetX = shadowOffsetX;
+          context.shadowOffsetY = shadowOffsetY;
+          context.drawImage(imageLayer, 0, 0);
+          context.restore();
+          context.drawImage(imageLayer, 0, 0);
+        }
+
+        if (textLayout) {
+          drawCanvasText(context, textLayout, width, height, {
+            x: imageX,
+            y: imageY,
+            width: imageWidth,
+            height: imageHeight,
+          });
+        }
+
+        return canvas;
+      }
+
+      function wrapCanvasText(context, text, maxWidth) {
+        const lines = [];
+        const paragraphs = text.split(/\r?\n/);
+
+        for (const paragraph of paragraphs) {
+          const words = paragraph.trim().split(/\s+/).filter(Boolean);
+          if (words.length === 0) {
+            lines.push("");
+            continue;
+          }
+
+          let line = "";
+          for (const word of words) {
+            const candidate = line ? `${line} ${word}` : word;
+            if (context.measureText(candidate).width <= maxWidth) {
+              line = candidate;
+              continue;
+            }
+
+            if (line) lines.push(line);
+            line = "";
+
+            for (const character of word) {
+              const nextCharacter = line + character;
+              if (context.measureText(nextCharacter).width > maxWidth && line) {
+                lines.push(line);
+                line = character;
+              } else {
+                line = nextCharacter;
+              }
+            }
+          }
+          lines.push(line);
+        }
+
+        return lines;
+      }
+
+      function drawCanvasText(context, layout, width, height, imageBounds) {
+        const {
+          position,
+          padding,
+          lines,
+          fontSize,
+          lineHeight,
+          fontFamily,
+          textFontVariant,
+          textColor,
+          height: textHeight,
+        } = layout;
+        const sidePosition = position === "left" || position === "right";
+        const rightAligned =
+          position === "right" ||
+          position === "top-right" ||
+          position === "bottom-right";
+        const centered = position === "top" || position === "bottom";
+        const leftCorner =
+          position === "top-left" || position === "bottom-left";
+        const rightCorner =
+          position === "top-right" || position === "bottom-right";
+
+        context.fillStyle = textColor;
+        context.textBaseline = "top";
+        context.textAlign = centered
+          ? "center"
+          : rightAligned
+            ? "right"
+            : "left";
+        context.font = `${
+          textFontVariant ? `${textFontVariant} ` : ""
+        }${fontSize}px ${fontFamily}`;
+
+        const x = centered
+          ? width / 2
+          : rightAligned
+            ? width - padding
+            : padding;
+        let y = sidePosition
+          ? (height - textHeight) / 2
+          : position.startsWith("top")
+            ? padding
+            : height - padding - textHeight;
+
+        if (layout.alignToImageEdge && imageBounds) {
+          y = position.startsWith("top")
+            ? imageBounds.y
+            : imageBounds.y + imageBounds.height - textHeight;
+
+          if (y < padding || y + textHeight > height - padding) {
+            throw new Error(
+              "The text does not fit beside the image at that alignment. Reduce the text or mat.",
+            );
+          }
+        }
+
+        lines.forEach((line, index) => {
+          const lineX = leftCorner
+            ? padding
+            : rightCorner
+              ? width - padding
+              : x;
+          context.fillText(line, lineX, y + index * lineHeight);
+        });
+      }
+
+      function canvasToBlob(canvas) {
+        return new Promise((resolve, reject) => {
+          canvas.toBlob((blob) => {
+            if (blob) {
+              resolve(blob);
+            } else {
+              reject(
+                new Error(
+                  "The image could not be exported. Try a smaller frame size.",
+                ),
+              );
+            }
+          }, "image/png");
+        });
+      }
+
+      async function downloadCanvas(canvas, filename) {
+        if (typeof window.showSaveFilePicker === "function") {
+          const fileHandle = await window.showSaveFilePicker({
+            suggestedName: filename,
+            types: [
+              {
+                description: "PNG image",
+                accept: { "image/png": [".png"] },
+              },
+            ],
+          });
+          const blob = await canvasToBlob(canvas);
+          const writable = await fileHandle.createWritable();
+          await writable.write(blob);
+          await writable.close();
+          return "saved";
+        }
+
+        const blob = await canvasToBlob(canvas);
+        const downloadUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = downloadUrl;
+        link.download = filename;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        return "downloaded";
+      }
+
+      function getDownloadFilename(imageName) {
+        const extensionIndex = imageName.lastIndexOf(".");
+        const baseName =
+          extensionIndex > 0 ? imageName.slice(0, extensionIndex) : imageName;
+        return `${baseName}_digitalmat.png`;
+      }
+
+      function loadImageFile(file) {
+        if (!file || !file.type.startsWith("image/")) {
+          return Promise.reject(
+            new Error("Choose a supported image file to continue."),
+          );
+        }
+
+        const imageUrl = URL.createObjectURL(file);
+
+        return new Promise((resolve, reject) => {
+          const image = new Image();
+
+          image.onload = () => {
+            URL.revokeObjectURL(imageUrl);
+            resolve(image);
+          };
+          image.onerror = () => {
+            URL.revokeObjectURL(imageUrl);
+            reject(
+              new Error(
+                "This image could not be opened. Try a different file.",
+              ),
+            );
+          };
+          image.src = imageUrl;
+        });
+      }
+
+      const INITIAL_STATUS = "Images are processed locally in your browser.";
+      const SETTINGS_STORAGE_KEY = "digitalmat-settings";
+
+      function initializeApp() {
+        const elements = {
+          fileInput: document.querySelector("#image-file"),
+          fileName: document.querySelector("#file-name"),
+          sourceDimensions: document.querySelector("#source-dimensions"),
+          preventImageUpscaling: document.querySelector(
+            "#prevent-image-upscaling",
+          ),
+          width: document.querySelector("#output-width"),
+          height: document.querySelector("#output-height"),
+          sizePreset: document.querySelector("#size-preset"),
+          border: document.querySelector("#mat-width"),
+          color: document.querySelector("#mat-color"),
+          colorValue: document.querySelector("#mat-color-value"),
+          imageBorderEnabled: document.querySelector("#image-border-enabled"),
+          imageBorderWidth: document.querySelector("#image-border-width"),
+          imageBorderRadius: document.querySelector("#image-border-radius"),
+          imageBorderColor: document.querySelector("#image-border-color"),
+          imageBorderStyle: document.querySelector("#image-border-style"),
+          imageBorderColorValue: document.querySelector(
+            "#image-border-color-value",
+          ),
+          imageShadowEnabled: document.querySelector("#image-shadow-enabled"),
+          imageShadowSize: document.querySelector("#image-shadow-size"),
+          imageShadowOpacity: document.querySelector("#image-shadow-opacity"),
+          imageShadowColor: document.querySelector("#image-shadow-color"),
+          imageShadowColorValue: document.querySelector(
+            "#image-shadow-color-value",
+          ),
+          imageShadowDirection: document.querySelector(
+            "#image-shadow-direction",
+          ),
+          bottomWeightingEnabled: document.querySelector(
+            "#bottom-weighting-enabled",
+          ),
+          bottomWeightingPercent: document.querySelector(
+            "#bottom-weighting-percent",
+          ),
+          saveSettings: document.querySelector("#save-settings"),
+          text: document.querySelector("#mat-text"),
+          textFont: document.querySelector("#mat-text-font"),
+          textColor: document.querySelector("#mat-text-color"),
+          textColorValue: document.querySelector("#mat-text-color-value"),
+          textStyle: document.querySelector("#mat-text-style"),
+          textPosition: document.querySelector("#mat-text-position"),
+          alignCornerText: document.querySelector("#align-corner-text"),
+          textSpacing: document.querySelector("#mat-text-spacing"),
+          canvas: document.querySelector("#preview-canvas"),
+          emptyState: document.querySelector("#empty-state"),
+          outputSize: document.querySelector("#output-size"),
+          status: document.querySelector("#status-message"),
+          download: document.querySelector("#download-button"),
+          exifDetails: document.querySelector("#exif-details"),
+          exifFields: document.querySelector("#exif-fields"),
+          exifMessage: document.querySelector("#exif-message"),
+          insertExif: document.querySelector("#insert-exif-button"),
+        };
+
+        const platform =
+          navigator.userAgentData?.platform || navigator.platform;
+        elements.textFont.value = /mac/i.test(platform) ? "avenir" : "arial";
+
+        let image = null;
+        let currentExifDetails = [];
+        let fileRequest = 0;
+        let storageError = "";
+        const settingControls = Array.from(
+          document.querySelectorAll(
+            ".settings-panel input, .settings-panel select",
+          ),
+        ).filter(
+          (control) =>
+            control !== elements.fileInput && control !== elements.saveSettings,
+        );
+        const sizePresets = {
+          "youtube-video": [1920, 1080],
+          "youtube-thumbnail": [1280, 720],
+          "instagram-square": [1080, 1080],
+          "instagram-portrait": [1080, 1350],
+          "story-reel": [1080, 1920],
+        };
+
+        const syncSizePreset = () => {
+          const matchingPreset = Object.entries(sizePresets).find(
+            ([, [width, height]]) =>
+              Number(elements.width.value) === width &&
+              Number(elements.height.value) === height,
+          );
+          elements.sizePreset.value = matchingPreset?.[0] ?? "custom";
+        };
+
+        const syncTextFont = () => {
+          elements.text.style.fontFamily =
+            TEXT_FONT_FAMILIES[elements.textFont.value];
+        };
+
+        const syncTextAppearance = () => {
+          elements.text.style.color = elements.textColor.value;
+          elements.text.style.fontWeight =
+            elements.textStyle.value === "bold" ? "700" : "400";
+          elements.text.style.fontStyle =
+            elements.textStyle.value === "italic" ? "italic" : "normal";
+          elements.textColorValue.textContent =
+            elements.textColor.value.toUpperCase();
+        };
+
+        const syncImageBorderControls = () => {
+          const borderDisabled = !elements.imageBorderEnabled.checked;
+          elements.imageBorderWidth.disabled = borderDisabled;
+          elements.imageBorderRadius.disabled = borderDisabled;
+          elements.imageBorderStyle.disabled = borderDisabled;
+          elements.imageBorderColor.disabled = borderDisabled;
+        };
+
+        const syncImageShadowControls = () => {
+          const disabled = !elements.imageShadowEnabled.checked;
+          elements.imageShadowSize.disabled = disabled;
+          elements.imageShadowOpacity.disabled = disabled;
+          elements.imageShadowColor.disabled = disabled;
+          elements.imageShadowDirection.disabled = disabled;
+        };
+
+        const syncBottomWeightingControls = () => {
+          elements.bottomWeightingPercent.disabled =
+            !elements.bottomWeightingEnabled.checked;
+        };
+
+        const getSettings = () => ({
+          width: elements.width.value,
+          height: elements.height.value,
+          border: elements.border.value,
+          color: elements.color.value,
+          imageBorderEnabled: elements.imageBorderEnabled.checked,
+          imageBorderWidth: elements.imageBorderWidth.value,
+          imageBorderRadius: elements.imageBorderRadius.value,
+          imageBorderColor: elements.imageBorderColor.value,
+          imageBorderStyle: elements.imageBorderStyle.value,
+          imageShadowEnabled: elements.imageShadowEnabled.checked,
+          imageShadowSize: elements.imageShadowSize.value,
+          imageShadowOpacity: elements.imageShadowOpacity.value,
+          imageShadowColor: elements.imageShadowColor.value,
+          imageShadowDirection: elements.imageShadowDirection.value,
+          bottomWeightingEnabled: elements.bottomWeightingEnabled.checked,
+          bottomWeightingPercent: elements.bottomWeightingPercent.value,
+          text: elements.text.value,
+          preventImageUpscaling: elements.preventImageUpscaling.checked,
+          textFont: elements.textFont.value,
+          textColor: elements.textColor.value,
+          textStyle: elements.textStyle.value,
+          textPosition: elements.textPosition.value,
+          alignCornerText: elements.alignCornerText.checked,
+          textSpacing: elements.textSpacing.value,
+        });
+
+        const getStoredFields = () =>
+          Object.fromEntries(
+            settingControls.map((control) => {
+              const value =
+                control.type === "number" && control.value.trim() === ""
+                  ? "0"
+                  : control.value;
+              return [
+                control.id,
+                control.type === "checkbox" ? control.checked : value,
+              ];
+            }),
+          );
+
+        const restoreStoredFields = (fields) => {
+          for (const control of settingControls) {
+            if (!Object.hasOwn(fields, control.id)) continue;
+            let value = fields[control.id];
+
+            if (control.type === "checkbox") {
+              if (typeof value !== "boolean") {
+                throw new Error(`Saved setting "${control.id}" is invalid.`);
+              }
+              control.checked = value;
+              continue;
+            }
+
+            if (typeof value !== "string") {
+              throw new Error(`Saved setting "${control.id}" is invalid.`);
+            }
+            if (control.type === "number" && value.trim() === "") {
+              value = "0";
+            }
+            if (control instanceof HTMLSelectElement) {
+              if (
+                !Array.from(control.options).some(
+                  (option) => option.value === value,
+                )
+              ) {
+                throw new Error(`Saved setting "${control.id}" is invalid.`);
+              }
+            } else if (control.type === "color") {
+              if (!/^#[0-9a-f]{6}$/i.test(value)) {
+                throw new Error(`Saved setting "${control.id}" is invalid.`);
+              }
+            } else if (
+              control.type === "number" &&
+              (!Number.isSafeInteger(Number(value)) ||
+                (Number(value) !== 0 &&
+                  Number(value) < Number(control.min || 0)) ||
+                (control.max && Number(value) > Number(control.max)))
+            ) {
+              throw new Error(`Saved setting "${control.id}" is invalid.`);
+            }
+
+            control.value = value;
+          }
+        };
+
+        const setStatusError = (message) => {
+          elements.status.textContent = message;
+          elements.status.classList.add("is-error");
+        };
+
+        const readSavedSettings = () => {
+          try {
+            const storedValue = localStorage.getItem(SETTINGS_STORAGE_KEY);
+            if (storedValue === null) return null;
+
+            const saved = JSON.parse(storedValue);
+            if (typeof saved?.saveSettings !== "boolean") {
+              throw new Error("Saved settings have an unexpected format.");
+            }
+            if (!saved.saveSettings) return saved;
+
+            const legacyFields = {
+              "output-width": saved.settings?.width,
+              "output-height": saved.settings?.height,
+              "size-preset": saved.settings?.preset,
+              "mat-width": saved.settings?.border,
+              "mat-color": saved.settings?.color,
+              "image-border-enabled": saved.settings?.imageBorderEnabled,
+              "image-border-width": saved.settings?.imageBorderWidth,
+              "image-border-color": saved.settings?.imageBorderColor,
+              "bottom-weighting-enabled":
+                saved.settings?.bottomWeightingEnabled,
+              "bottom-weighting-percent":
+                saved.settings?.bottomWeightingPercent,
+              "mat-text-position": saved.settings?.textPosition,
+              "align-corner-text": saved.settings?.alignCornerText,
+              "mat-text-spacing": saved.settings?.textSpacing,
+            };
+            const fields =
+              saved.settings?.fields ??
+              Object.fromEntries(
+                Object.entries(legacyFields).filter(
+                  ([, value]) => value !== undefined,
+                ),
+              );
+
+            if (
+              !saved.settings ||
+              typeof fields !== "object" ||
+              fields === null
+            ) {
+              throw new Error("Saved settings contain invalid values.");
+            }
+
+            for (const control of settingControls) {
+              if (!Object.hasOwn(fields, control.id)) continue;
+              const value = fields[control.id];
+              if (control.type === "checkbox") {
+                if (typeof value !== "boolean") {
+                  throw new Error(`Saved setting "${control.id}" is invalid.`);
+                }
+              } else if (typeof value !== "string") {
+                throw new Error(`Saved setting "${control.id}" is invalid.`);
+              }
+            }
+
+            return { ...saved, settings: { fields } };
+          } catch (error) {
+            throw new Error(
+              `Saved settings could not be read: ${error.message}`,
+            );
+          }
+        };
+
+        const restoreSettings = (saved) => {
+          if (!saved?.saveSettings) return;
+
+          restoreStoredFields(saved.settings.fields);
+          elements.text.value = "";
+          syncImageBorderControls();
+          syncImageShadowControls();
+          syncBottomWeightingControls();
+          syncTextAppearance();
+          elements.colorValue.textContent = elements.color.value.toUpperCase();
+          elements.imageBorderColorValue.textContent =
+            elements.imageBorderColor.value.toUpperCase();
+          elements.imageShadowColorValue.textContent =
+            elements.imageShadowColor.value.toUpperCase();
+        };
+
+        const persistSettings = () => {
+          try {
+            const saved = { saveSettings: elements.saveSettings.checked };
+            if (saved.saveSettings) {
+              saved.settings = { fields: getStoredFields() };
+            }
+            localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(saved));
+            storageError = "";
+            return true;
+          } catch (error) {
+            storageError = `Settings could not be saved in this browser: ${error.message}`;
+            setStatusError(storageError);
+            return false;
+          }
+        };
+
+        try {
+          const saved = readSavedSettings();
+          elements.saveSettings.checked = saved?.saveSettings ?? false;
+          restoreSettings(saved);
+          syncTextFont();
+          syncTextAppearance();
+          persistSettings();
+        } catch (error) {
+          elements.saveSettings.checked = false;
+          storageError = error.message;
+          setStatusError(storageError);
+        }
+        syncImageBorderControls();
+        syncImageShadowControls();
+        syncBottomWeightingControls();
+
+        const showError = (message) => {
+          elements.status.textContent = message;
+          elements.status.classList.add("is-error");
+          elements.download.disabled = true;
+        };
+
+        const showExifDetails = (details) => {
+          currentExifDetails = details ?? [];
+          elements.exifFields.replaceChildren();
+          elements.exifMessage.textContent = "";
+          elements.exifDetails.hidden = currentExifDetails.length === 0;
+          for (const [label, value] of currentExifDetails) {
+            const item = document.createElement("div");
+            const term = document.createElement("dt");
+            const description = document.createElement("dd");
+            term.textContent = label;
+            description.textContent = value;
+            item.append(term, description);
+            elements.exifFields.append(item);
+          }
+        };
+
+        const render = () => {
+          if (!image) return;
+
+          try {
+            const canvas = renderMattedImage(image, getSettings());
+            elements.canvas.width = canvas.width;
+            elements.canvas.height = canvas.height;
+            const context = elements.canvas.getContext("2d");
+            if (!context)
+              throw new Error(
+                "Your browser could not update the image preview.",
+              );
+
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(canvas, 0, 0);
+            elements.canvas.hidden = false;
+            elements.emptyState.hidden = true;
+            elements.outputSize.textContent = `${canvas.width} × ${canvas.height} px`;
+            if (!storageError) {
+              elements.status.textContent =
+                "Preview ready — your image has not left this device.";
+              elements.status.classList.remove("is-error");
+            }
+            elements.download.disabled = false;
+          } catch (error) {
+            showError(error.message);
+          }
+        };
+
+        elements.fileInput.addEventListener("change", async () => {
+          const [file] = elements.fileInput.files;
+          if (!file) return;
+
+          const request = ++fileRequest;
+          elements.download.disabled = true;
+          elements.status.textContent = "Loading your image…";
+          elements.status.classList.remove("is-error");
+          const isJpeg = file.type === "image/jpeg";
+          elements.exifDetails.hidden = true;
+          currentExifDetails = [];
+          elements.exifFields.replaceChildren();
+          elements.exifMessage.textContent = "";
+          const exifPromise = isJpeg
+            ? file
+                .arrayBuffer()
+                .then((buffer) => parseJpegExif(buffer))
+                .then((details) => ({ details }))
+                .catch(() => ({ error: true }))
+            : Promise.resolve(null);
+          exifPromise.then((result) => {
+            if (request !== fileRequest || !result) return;
+            showExifDetails(result.error ? [] : result.details);
+          });
+
+          try {
+            const loadedImage = await loadImageFile(file);
+            if (request !== fileRequest) return;
+            image = loadedImage;
+            elements.fileName.textContent = file.name;
+            elements.sourceDimensions.textContent = `Original image: ${image.naturalWidth} × ${image.naturalHeight} px`;
+            render();
+          } catch (error) {
+            if (request !== fileRequest) return;
+            image = null;
+            elements.fileName.textContent = file.name;
+            elements.sourceDimensions.textContent = "";
+            elements.canvas.hidden = true;
+            elements.emptyState.hidden = false;
+            showError(error.message);
+          }
+        });
+
+        const handleSettingChange = (event) => {
+          const control = event.currentTarget;
+          if (control === elements.sizePreset) {
+            const dimensions = sizePresets[elements.sizePreset.value];
+            if (dimensions) {
+              [elements.width.value, elements.height.value] = dimensions;
+            }
+          } else if (
+            control === elements.width ||
+            control === elements.height
+          ) {
+            syncSizePreset();
+          } else if (control === elements.textFont) {
+            syncTextFont();
+          } else if (
+            control === elements.textColor ||
+            control === elements.textStyle
+          ) {
+            syncTextAppearance();
+          } else if (control === elements.imageBorderEnabled) {
+            syncImageBorderControls();
+          } else if (control === elements.imageBorderStyle) {
+            syncImageBorderControls();
+          } else if (control === elements.imageShadowEnabled) {
+            syncImageShadowControls();
+          } else if (control === elements.bottomWeightingEnabled) {
+            syncBottomWeightingControls();
+          }
+
+          elements.colorValue.textContent = elements.color.value.toUpperCase();
+          elements.imageBorderColorValue.textContent =
+            elements.imageBorderColor.value.toUpperCase();
+          elements.imageShadowColorValue.textContent =
+            elements.imageShadowColor.value.toUpperCase();
+          syncTextAppearance();
+          persistSettings();
+          render();
+        };
+
+        settingControls.forEach((control) => {
+          const eventName =
+            control.type === "checkbox" || control instanceof HTMLSelectElement
+              ? "change"
+              : "input";
+          control.addEventListener(eventName, handleSettingChange);
+        });
+
+        elements.text.addEventListener("input", render);
+
+        elements.insertExif.addEventListener("click", () => {
+          const values = currentExifDetails.map(([, value]) => value);
+          if (!values.length) return;
+
+          const valueSeparator =
+            elements.textPosition.value === "top" ||
+            elements.textPosition.value === "bottom"
+              ? " • "
+              : "\n";
+          const text = values.join(valueSeparator);
+          if (text.length > Number(elements.text.maxLength)) {
+            elements.exifMessage.textContent =
+              "These details exceed the text field limit.";
+            return;
+          }
+
+          elements.text.value = text;
+          elements.text.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+
+        elements.saveSettings.addEventListener("change", () => {
+          if (persistSettings() && !elements.saveSettings.checked) {
+            elements.status.textContent =
+              "Settings will reset to defaults next time you open this page.";
+            elements.status.classList.remove("is-error");
+          } else if (elements.saveSettings.checked && !storageError) {
+            elements.status.textContent =
+              "Your settings will be saved in this browser.";
+            elements.status.classList.remove("is-error");
+          }
+        });
+
+        elements.download.addEventListener("click", async () => {
+          if (!image) return;
+          elements.download.disabled = true;
+          try {
+            const [file] = elements.fileInput.files;
+            const result = await downloadCanvas(
+              elements.canvas,
+              getDownloadFilename(file?.name || "image"),
+            );
+            elements.status.textContent =
+              result === "saved"
+                ? "Your image has been saved."
+                : "Your image has been downloaded.";
+            elements.status.classList.remove("is-error");
+            elements.download.disabled = false;
+          } catch (error) {
+            if (error.name === "AbortError") {
+              elements.status.textContent = "Save canceled.";
+              elements.status.classList.remove("is-error");
+            } else {
+              elements.status.textContent = error.message;
+              elements.status.classList.add("is-error");
+            }
+            elements.download.disabled = false;
+          }
+        });
+
+        elements.colorValue.textContent = elements.color.value.toUpperCase();
+        elements.imageBorderColorValue.textContent =
+          elements.imageBorderColor.value.toUpperCase();
+        elements.imageShadowColorValue.textContent =
+          elements.imageShadowColor.value.toUpperCase();
+        if (!storageError) {
+          elements.status.textContent = INITIAL_STATUS;
+        }
+      }
+
+      initializeApp();
+    </script>
+  </body>
+</html>
