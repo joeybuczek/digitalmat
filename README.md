@@ -1,4 +1,4 @@
-# Digital Mat
+# Late Night Hobbies Digital Mat Tool
 
 Create digital mats for your social media images. This tool processes the image entirely in the browser, with no data transfer to any external server.
 
