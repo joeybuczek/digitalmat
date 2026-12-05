@@ -904,7 +904,7 @@
           <div class="section-heading settings-heading">
             <span class="step-number">02</span>
             <div>
-              <h2>Set your frame</h2>
+              <h2>Set your mat</h2>
               <p>All dimensions are in pixels.</p>
             </div>
           </div>
@@ -1595,7 +1595,7 @@
         }
         if (border * 2 >= width || border * 2 >= height) {
           throw new Error(
-            "The mat minimum width must be less than half the frame width and height.",
+            "The mat minimum width must be less than half the overall width and height.",
           );
         }
         if (
@@ -2104,7 +2104,7 @@
             } else {
               reject(
                 new Error(
-                  "The image could not be exported. Try a smaller frame size.",
+                  "The image could not be exported. Try a smaller image size.",
                 ),
               );
             }
