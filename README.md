@@ -7,3 +7,20 @@ While this tool was primarily created for myself to quickly add a mat and some E
 This tool is free to use, however if you find this tool useful for yourself and you feel compelled to financially support my work and my future projects, please visit https://latenighthobbies.com to learn more on how to do that.
 
 Thanks for checking this out, I hope you find it useful!
+
+---
+
+## Features
+
+- **Private, browser-based editing:** Images are processed on your device and are never uploaded to a server.
+- **Flexible image sizing:** Choose common presets or enter custom pixel dimensions. Images keep their aspect ratio and fit inside the mat without cropping or stretching.
+- **Control image enlargement:** Prevent images from scaling beyond their original dimensions, enabled by default.
+- **Custom mat styling:** Set the mat width and color, and optionally add adjustable bottom weighting.
+- **Image borders:** Add a solid, double, or triple border with adjustable width, color, and corner radius.
+- **Drop shadows:** Add a shadow with adjustable size, color, opacity, and direction.
+- **Custom captions:** Add text in eight positions around the mat, choose from five font families, set its color and regular, bold, or italic style, and adjust spacing.
+- **Corner text alignment:** Optionally align corner captions to the image edges.
+- **JPEG photo details:** Read available EXIF details (ISO, f-stop, shutter speed, camera model, and focal length) locally and insert them as caption text.
+- **Responsive preview:** Preview the result while editing on desktop or mobile.
+- **PNG download:** Save the finished image, with a save dialog where the browser supports it.
+- **Optional local settings:** Save and restore settings in the browser. Source images and caption text are not saved.
