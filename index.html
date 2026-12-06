@@ -1526,7 +1526,14 @@
             exposure.numerator === 1
               ? `1/${exposure.denominator}`
               : Number(exposure.value.toFixed(3));
-          details.push(["Shutter speed", `${shutter}`]);
+          if (typeof shutter === "number") {
+            const calculatedShutter = 1 / shutter;
+            if (Number.isSafeInteger(calculatedShutter)) {
+              details.push(["Shutter speed", `1/${calculatedShutter}`]);
+            }
+          } else {
+            details.push(["Shutter speed", shutter]);
+          }
         }
         if (model) details.push(["Camera model", model]);
         if (focalLength?.value > 0) {
