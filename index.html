@@ -2106,53 +2106,267 @@
       function canvasToBlob(canvas) {
         return new Promise((resolve, reject) => {
           canvas.toBlob((blob) => {
-            if (blob) {
+            if (blob?.type === "image/jpeg") {
               resolve(blob);
             } else {
               reject(
                 new Error(
-                  "The image could not be exported. Try a smaller image size.",
+                  "The image could not be exported as JPEG. Try a different browser or a smaller image size.",
                 ),
               );
             }
-          }, "image/png");
+          }, "image/jpeg", 0.92);
         });
       }
 
-      async function downloadCanvas(canvas, filename) {
+      function getJpegExifSegment(buffer) {
+        const bytes = new DataView(buffer);
+        const checkBounds = (offset, length) => {
+          if (offset < 0 || length < 0 || offset + length > bytes.byteLength) {
+            throw new Error("The source JPEG data is truncated.");
+          }
+        };
+
+        if (bytes.byteLength < 2 || bytes.getUint16(0) !== 0xffd8) {
+          throw new Error("The source image is not a valid JPEG file.");
+        }
+
+        let segmentOffset = 2;
+        while (segmentOffset < bytes.byteLength) {
+          checkBounds(segmentOffset, 2);
+          if (bytes.getUint8(segmentOffset) !== 0xff) {
+            throw new Error("The source JPEG segment marker is invalid.");
+          }
+
+          while (
+            segmentOffset < bytes.byteLength &&
+            bytes.getUint8(segmentOffset) === 0xff
+          ) {
+            segmentOffset += 1;
+          }
+          checkBounds(segmentOffset, 1);
+          const marker = bytes.getUint8(segmentOffset);
+          const markerStart = segmentOffset - 1;
+          segmentOffset += 1;
+
+          if (marker === 0xd9 || marker === 0xda) return null;
+          if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) continue;
+
+          checkBounds(segmentOffset, 2);
+          const segmentLength = bytes.getUint16(segmentOffset);
+          if (segmentLength < 2) {
+            throw new Error("The source JPEG segment length is invalid.");
+          }
+          checkBounds(segmentOffset, segmentLength);
+
+          const payloadOffset = segmentOffset + 2;
+          const payloadLength = segmentLength - 2;
+          if (
+            marker === 0xe1 &&
+            payloadLength >= 6 &&
+            bytes.getUint32(payloadOffset) === 0x45786966 &&
+            bytes.getUint16(payloadOffset + 4) === 0
+          ) {
+            const segmentEnd = segmentOffset + segmentLength;
+            return new Uint8Array(buffer.slice(markerStart, segmentEnd));
+          }
+          segmentOffset += segmentLength;
+        }
+
+        return null;
+      }
+
+      function normalizeExifOrientation(segment) {
+        const bytes = new DataView(
+          segment.buffer,
+          segment.byteOffset,
+          segment.byteLength,
+        );
+        const tiffOffset = 10;
+        const checkBounds = (offset, length) => {
+          if (
+            offset < tiffOffset ||
+            length < 0 ||
+            offset + length > bytes.byteLength
+          ) {
+            throw new Error("The source JPEG EXIF data is invalid.");
+          }
+        };
+        checkBounds(tiffOffset, 8);
+
+        const byteOrder = bytes.getUint16(tiffOffset);
+        if (byteOrder !== 0x4949 && byteOrder !== 0x4d4d) {
+          throw new Error("The source JPEG EXIF byte order is invalid.");
+        }
+        const littleEndian = byteOrder === 0x4949;
+        if (bytes.getUint16(tiffOffset + 2, littleEndian) !== 42) {
+          throw new Error("The source JPEG EXIF TIFF header is invalid.");
+        }
+
+        const ifdOffset =
+          tiffOffset + bytes.getUint32(tiffOffset + 4, littleEndian);
+        checkBounds(ifdOffset, 2);
+        const entryCount = bytes.getUint16(ifdOffset, littleEndian);
+        checkBounds(ifdOffset + 2, entryCount * 12 + 4);
+
+        for (let index = 0; index < entryCount; index += 1) {
+          const entryOffset = ifdOffset + 2 + index * 12;
+          if (
+            bytes.getUint16(entryOffset, littleEndian) === 0x0112 &&
+            bytes.getUint16(entryOffset + 2, littleEndian) === 3 &&
+            bytes.getUint32(entryOffset + 4, littleEndian) === 1
+          ) {
+            bytes.setUint16(entryOffset + 8, 1, littleEndian);
+            return;
+          }
+        }
+      }
+
+      function createXmpSegment() {
+        const xmpPacket =
+          '<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>' +
+          '<x:xmpmeta xmlns:x="adobe:ns:meta/">' +
+          '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">' +
+          '<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" ' +
+          'xmp:CreatorTool="LNH Digital Mat Tool"/>' +
+          "</rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>";
+        const identifier = new TextEncoder().encode(
+          "http://ns.adobe.com/xap/1.0/\0",
+        );
+        const packet = new TextEncoder().encode(xmpPacket);
+        const payloadLength = identifier.length + packet.length;
+        const segmentLength = payloadLength + 2;
+        if (segmentLength > 0xffff) return null;
+
+        const segment = new Uint8Array(payloadLength + 4);
+        const bytes = new DataView(segment.buffer);
+        bytes.setUint16(0, 0xffe1);
+        bytes.setUint16(2, segmentLength);
+        segment.set(identifier, 4);
+        segment.set(packet, 4 + identifier.length);
+        return segment;
+      }
+
+      async function addOutputMetadata(jpegBlob, sourceFile) {
+        const metadataWarnings = [];
+        let exifSegment = null;
+        if (sourceFile?.type === "image/jpeg") {
+          try {
+            const sourceBuffer = await sourceFile.arrayBuffer();
+            exifSegment = getJpegExifSegment(sourceBuffer);
+            if (exifSegment) normalizeExifOrientation(exifSegment);
+          } catch {
+            exifSegment = null;
+            metadataWarnings.push(
+              "Source EXIF metadata could not be preserved.",
+            );
+          }
+        }
+
+        let xmpSegment = null;
+        try {
+          xmpSegment = createXmpSegment();
+          if (!xmpSegment) {
+            metadataWarnings.push(
+              "XMP attribution metadata could not be added.",
+            );
+          }
+        } catch {
+          metadataWarnings.push("XMP attribution metadata could not be added.");
+        }
+
+        if (!exifSegment && !xmpSegment) {
+          return { blob: jpegBlob, metadataWarnings };
+        }
+
+        try {
+          const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
+          if (jpegBytes[0] !== 0xff || jpegBytes[1] !== 0xd8) {
+            const omittedMetadata = [
+              exifSegment && "EXIF",
+              xmpSegment && "XMP",
+            ].filter(Boolean);
+            metadataWarnings.push(
+              `${omittedMetadata.join(" and ")} metadata could not be embedded.`,
+            );
+            return { blob: jpegBlob, metadataWarnings };
+          }
+          const metadataLength =
+            (exifSegment?.length ?? 0) + (xmpSegment?.length ?? 0);
+          const output = new Uint8Array(jpegBytes.length + metadataLength);
+          let outputOffset = 2;
+          output.set(jpegBytes.subarray(0, 2), 0);
+          if (exifSegment) {
+            output.set(exifSegment, outputOffset);
+            outputOffset += exifSegment.length;
+          }
+          if (xmpSegment) {
+            output.set(xmpSegment, outputOffset);
+            outputOffset += xmpSegment.length;
+          }
+          output.set(jpegBytes.subarray(2), outputOffset);
+          return {
+            blob: new Blob([output], { type: "image/jpeg" }),
+            metadataWarnings,
+          };
+        } catch {
+          const omittedMetadata = [
+            exifSegment && "EXIF",
+            xmpSegment && "XMP",
+          ].filter(Boolean);
+          metadataWarnings.push(
+            `${omittedMetadata.join(" and ")} metadata could not be embedded.`,
+          );
+          return { blob: jpegBlob, metadataWarnings };
+        }
+      }
+
+      async function downloadCanvas(canvas, filename, sourceFile) {
         if (typeof window.showSaveFilePicker === "function") {
           const fileHandle = await window.showSaveFilePicker({
             suggestedName: filename,
             types: [
               {
-                description: "PNG image",
-                accept: { "image/png": [".png"] },
+                description: "JPEG image",
+                accept: { "image/jpeg": [".jpg", ".jpeg"] },
               },
             ],
           });
-          const blob = await canvasToBlob(canvas);
+          const output = await addOutputMetadata(
+            await canvasToBlob(canvas),
+            sourceFile,
+          );
           const writable = await fileHandle.createWritable();
-          await writable.write(blob);
+          await writable.write(output.blob);
           await writable.close();
-          return "saved";
+          return {
+            action: "saved",
+            metadataWarnings: output.metadataWarnings,
+          };
         }
 
-        const blob = await canvasToBlob(canvas);
-        const downloadUrl = URL.createObjectURL(blob);
+        const output = await addOutputMetadata(
+          await canvasToBlob(canvas),
+          sourceFile,
+        );
+        const downloadUrl = URL.createObjectURL(output.blob);
         const link = document.createElement("a");
 
         link.href = downloadUrl;
         link.download = filename;
         link.click();
         window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-        return "downloaded";
+        return {
+          action: "downloaded",
+          metadataWarnings: output.metadataWarnings,
+        };
       }
 
       function getDownloadFilename(imageName) {
         const extensionIndex = imageName.lastIndexOf(".");
         const baseName =
           extensionIndex > 0 ? imageName.slice(0, extensionIndex) : imageName;
-        return `${baseName}_digitalmat.png`;
+        return `${baseName}_digitalmat.jpg`;
       }
 
       function loadImageFile(file) {
@@ -2711,11 +2925,16 @@
             const result = await downloadCanvas(
               elements.canvas,
               getDownloadFilename(file?.name || "image"),
+              file,
             );
-            elements.status.textContent =
-              result === "saved"
+            const successMessage =
+              result.action === "saved"
                 ? "Your image has been saved."
                 : "Your image has been downloaded.";
+            elements.status.textContent = [
+              successMessage,
+              ...result.metadataWarnings,
+            ].join(" ");
             elements.status.classList.remove("is-error");
             elements.download.disabled = false;
           } catch (error) {

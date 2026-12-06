@@ -22,5 +22,5 @@ Thanks for checking this out, I hope you find it useful!
 - **Corner text alignment:** Optionally align corner captions to the image edges.
 - **JPEG photo details:** Read available EXIF details (ISO, f-stop, shutter speed, camera model, and focal length) locally. Insert them manually or enable automatic insertion when a photo is loaded.
 - **Responsive preview:** Preview the result while editing on desktop or mobile.
-- **PNG download:** Save the finished image, with a save dialog where the browser supports it.
+- **JPEG download:** Save the finished image, with a save dialog where the browser supports it. EXIF metadata from JPEG sources is preserved, with orientation normalized for the edited image. XMP metadata identifies the creator tool as “LNH Digital Mat Tool.” If metadata cannot be added, the image still exports with any other available metadata.
 - **Optional local settings:** Save and restore settings in the browser, including the automatic EXIF insertion preference. Source images and caption text are not saved.
