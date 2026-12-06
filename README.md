@@ -13,7 +13,6 @@ Thanks for checking this out, I hope you find it useful!
 ## Features
 
 - **Private, browser-based editing:** Images are processed on your device and are never uploaded to a server.
-- **Camera capture:** Take a photo with your device camera, review or retake it, then use it directly in the mat. The camera stream is stopped after capture.
 - **Flexible image sizing:** Choose common presets or enter custom pixel dimensions. Images keep their aspect ratio and fit inside the mat without cropping or stretching.
 - **Control image enlargement:** Prevent images from scaling beyond their original dimensions, enabled by default.
 - **Custom mat styling:** Set the mat width and color, and optionally add adjustable bottom weighting.
